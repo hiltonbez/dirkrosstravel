@@ -64,7 +64,7 @@ def register_commands(app):
 
     @app.cli.command('sync-supplier')
     def sync_supplier():
-        """Refresh supplier content and daily specials; new specials are drafts."""
+        """Refresh supplier content and daily specials; new specials are published."""
         from flask import current_app
         click.echo(sync_catalogue(current_app.extensions['beachcomber']))
 

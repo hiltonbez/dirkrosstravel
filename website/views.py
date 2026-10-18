@@ -19,6 +19,11 @@ def resorts_query():
     return db.select(Resort).where(Resort.published.is_(True)).order_by(Resort.featured.desc(), Resort.id)
 
 
+def package_order():
+    # Live Beachcomber specials come before generic starter packages.
+    return Package.supplier_identity.is_not(None).desc(), Package.featured.desc(), Package.id
+
+
 @public.get('/')
 @public.get('/previews/home-grey', endpoint='home_grey_preview')
 def home():
@@ -30,7 +35,7 @@ def home():
         query = query.where(Package.category == collection)
     else:
         collection = ''
-    packages = db.session.execute(query.order_by(Package.featured.desc(), Package.id).limit(3)).scalars().all()
+    packages = db.session.execute(query.order_by(*package_order()).limit(3)).scalars().all()
     preview = request.endpoint == 'public.home_grey_preview'
     response = current_app.make_response(render_template('home_grey_preview.html' if preview else 'home.html',
                            resorts=resorts, packages=packages, cities=CITIES, guides=guide_items()[:3], collection=collection,
@@ -174,7 +179,7 @@ def packages():
         query = query.where(Package.category == category)
     if search:
         query = query.where(Package.title.ilike('%' + search.replace('%', '').replace('_', '') + '%'))
-    items = db.session.execute(query.order_by(Package.featured.desc(), Package.id)).scalars().all()
+    items = db.session.execute(query.order_by(*package_order())).scalars().all()
     return render_template('packages.html', packages=items, category=category, search=search)
 
 

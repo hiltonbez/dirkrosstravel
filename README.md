@@ -68,7 +68,7 @@ stopping that program. The old `start.ps1` remains a separate setup command on p
 
 Start the website with the last command above. Admin sections include Packages, Resorts, Pages, Photos, Enquiries, and Settings. Use Settings to add your real contact details and WhatsApp number. Upload JPEG, PNG, or WebP files under Photos and use the resulting /static/uploads/... path in a resort's photo field.
 
-Publication controls determine which content visitors see. Hiding a resort hides its packages too. To remove a resort permanently, remove its packages first. New supplier offers are imported as drafts; review them before publishing. Deleted starter content is not recreated on restart.
+Publication controls determine which content visitors see. Hiding a resort hides its packages too. To remove a resort permanently, remove its packages first. New supplier offers are published automatically; untick Published in admin to hide one. Deleted starter content is not recreated on restart.
 
 Enquiries are saved to the database for review. The application does not automatically send email, make bookings, or collect payments. Visitors can enquire about a quoted room, and you can manage each enquiry's status. Only your authenticated admin account can read the inbox.
 
@@ -88,7 +88,7 @@ Refresh supplier content using the admin dashboard's Refresh supplier control, o
 .\.venv\Scripts\python.exe -m flask --app app sync-supplier
 ```
 
-The lightweight timestamp endpoint avoids downloading unchanged rates. Local editing choices and publication status are preserved. New specials are drafts. Offers removed upstream, outside their booking window, or not verified within 48 hours display no from-price. Supplier prices are not manually editable. Schedule a daily sync only after live credentials are verified.
+The lightweight timestamp endpoint avoids downloading unchanged rates. Local editing choices and publication status are preserved. New specials are published automatically. Offers removed upstream, outside their booking window, or not verified within 48 hours display no from-price. Supplier prices are not manually editable. Schedule a daily sync only after live credentials are verified.
 
 Remove expired cached quotes with:
 

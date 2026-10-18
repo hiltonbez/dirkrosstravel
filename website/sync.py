@@ -53,7 +53,7 @@ def sync_catalogue(client):
                 package = Package(resort_id=resort.id, title=str(rate.get('bcReference') or resort.name)[:180],
                                   category=resort.category, nights=max(1, min(60, int(rate.get('numberOfNights') or 7))),
                                   description='Supplier special. Select dates to check current availability.',
-                                  supplier_identity=identity, published=False)
+                                  supplier_identity=identity, published=True)
                 db.session.add(package)
             package.supplier_rate = rate
             package.supplier_updated = datetime.now(timezone.utc)
@@ -72,7 +72,7 @@ def sync_catalogue(client):
     checked.value = datetime.now(timezone.utc).isoformat()
     db.session.add(checked)
     db.session.commit()
-    summary = f'Resort content refreshed. {count} specials refreshed; new specials are drafts for your review.'
+    summary = f'Resort content refreshed. {count} specials refreshed; new specials are live on the site.'
     return f'{summary} {catalogue_warning}' if catalogue_warning else summary
 
 

@@ -57,6 +57,17 @@ def create_app(config=None):
     db.init_app(app)
     with app.app_context():
         db.create_all()
+        if not app.config.get('TESTING'):
+            # A fresh production database has empty tables; without starter
+            # resorts the supplier sync cannot match any Beachcomber rates.
+            from .hybrid_content import setup_hybrid
+            from .seed import seed
+            try:
+                seed()
+                setup_hybrid()
+            except Exception:
+                db.session.rollback()
+                app.logger.exception('Starter content setup failed.')
     Migrate(app, db)
     login.init_app(app)
     login.login_view = 'admin.login_view'
