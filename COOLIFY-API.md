@@ -1,5 +1,18 @@
 # Beachcomber API diagnostics on Coolify
 
+## Website health check
+
+In Coolify's Healthcheck settings, select **Container command** and use
+`python /app/healthcheck.py`. Enable it with a 30-second interval, 5-second
+timeout, 3 retries and a 30-second start period. This checks the local homepage
+and database-backed rendering without consuming supplier API requests.
+
+The Johannesburg installation mounts a root-readable host file at `/app/.env`
+for private runtime configuration. The application and the monitor's default
+mode load this file. Use the monitor without `--runtime-only` for this setup;
+that flag deliberately ignores `.env` files. Keep the host file outside Git and
+image builds and back it up privately alongside the database.
+
 The repository does not contain `.env`. In the application's Environment
 Variables, set these as production **runtime** variables, not just build variables:
 
