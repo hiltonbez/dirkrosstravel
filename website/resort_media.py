@@ -138,7 +138,9 @@ def media_for(resort, research):
     root = Path(__file__).resolve().parent.parent
     try:
         if research and 'media' in research:
-            rows = research['media']
+            # An editor's selection, including an empty list, is authoritative.
+            return [row for row in validate_media(research['media'])
+                    if (root / row['src'].lstrip('/')).is_file()]
         else:
             catalogue = json.loads((root / 'static/resorts/catalogue.json').read_text(encoding='utf-8'))
             rows = catalogue.get(resort.code, [])

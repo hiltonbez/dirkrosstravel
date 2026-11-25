@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from website.resort_media import featured_photo, media_for, validate_media
+from website.resort_media import ADMIN_GALLERIES, featured_photo, media_for, validate_media
 
 
 def entry(**changes):
@@ -52,7 +52,8 @@ def test_featured_photo_is_approved_resort_image(code):
     photo = featured_photo(resort, {})
     assert photo in media_for(resort, {})
     assert photo['category'] == 'resort'
-    assert photo['src'].startswith('/static/resorts/')
+    slug, _ = ADMIN_GALLERIES[code]
+    assert photo['src'].startswith((f'/static/resorts/{code.lower()}/', f'/static/uploads/{slug}/'))
 
 
 def test_featured_photo_respects_editor_removal():
