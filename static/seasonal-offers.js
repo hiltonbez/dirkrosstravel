@@ -22,53 +22,72 @@
     element.textContent = value;
     element.hidden = false;
   };
-  const load = async () => {
-    for (const card of section.querySelectorAll('[data-seasonal-offer]')) {
-      try {
-        const response = await fetch(card.dataset.priceUrl, {method: 'POST', headers: {'X-CSRFToken': csrf, 'Accept': 'application/json'}});
-        if (!response.ok) throw new Error('Price unavailable');
-        const result = await response.json();
-        summaries.set(card.dataset.offerKey, result);
-        renderGlance();
-        if (result.status === 'priced') {
-          card.dataset.priceState = 'priced';
-          card.dataset.availability = result.availability.toLowerCase().includes('on request') ? 'request' : 'other';
-          set(card, '[data-offer-status]', result.availability + ' - subject to confirmation');
-          set(card, '[data-offer-price]', 'From ' + money(result.person));
-          card.querySelector('[data-offer-basis]').hidden = false;
-          set(card, '[data-offer-total]', money(result.total) + ' total for 2 adults');
-          set(card, '[data-offer-room]', result.room);
-          set(card, '[data-offer-meal]', result.meal);
-          const expire = () => {
-            card.dataset.priceState = 'expired';
-            for (const selector of ['[data-offer-price]', '[data-offer-basis]', '[data-offer-total]', '[data-offer-room]', '[data-offer-meal]']) card.querySelector(selector).hidden = true;
-            set(card, '[data-offer-status]', 'Price check expired. Request a fresh quote.');
-            summaries.delete(card.dataset.offerKey);
-            renderGlance();
-          };
-          setTimeout(expire, Math.max(0, result.expires * 1000 - Date.now()));
-        } else {
-          card.dataset.priceState = 'unavailable';
-          card.querySelector('[data-offer-form]').hidden = true;
-          card.querySelector('[data-offer-enquire]').hidden = false;
-          card.querySelector('[data-offer-help]').hidden = false;
-          set(card, '[data-offer-status]', result.message);
-        }
-      } catch (_) {
-        card.dataset.priceState = 'unavailable';
-        card.querySelector('[data-offer-form]').hidden = true;
-        card.querySelector('[data-offer-enquire]').hidden = false;
-        card.querySelector('[data-offer-help]').hidden = false;
-        set(card, '[data-offer-status]', 'Let me check these dates for you. Request a personalised quote.');
-        summaries.delete(card.dataset.offerKey);
-        renderGlance();
+  const cards = [...section.querySelectorAll('[data-seasonal-offer]')];
+  const pricedFields = ['[data-offer-price]', '[data-offer-basis]', '[data-offer-total]', '[data-offer-room-group]'];
+  const timers = new Map();
+  const show = (card, result) => {
+    clearTimeout(timers.get(card));
+    const priced = result?.status === 'priced' && result.expires * 1000 > Date.now();
+    const unavailable = result?.status === 'unavailable';
+    card.dataset.priceState = priced ? 'priced' : unavailable ? 'unavailable' : 'idle';
+    card.dataset.availability = priced && result.availability.toLowerCase().includes('on request') ? 'request' : 'other';
+    for (const selector of pricedFields) card.querySelector(selector).hidden = !priced;
+    card.querySelector('[data-offer-check]').hidden = Boolean(priced || unavailable);
+    card.querySelector('[data-offer-enquire]').hidden = !unavailable;
+    card.querySelector('[data-offer-form]').hidden = unavailable;
+    if (priced) {
+      summaries.set(card.dataset.offerKey, result);
+      set(card, '[data-offer-status]', 'Checked ' + result.checked + ' · ' + result.availability);
+      set(card, '[data-offer-price]', 'From ' + money(result.person));
+      set(card, '[data-offer-total]', money(result.total) + ' total for 2 adults');
+      set(card, '[data-offer-room]', result.room);
+      set(card, '[data-offer-meal]', result.meal);
+      timers.set(card, setTimeout(() => show(card), result.expires * 1000 - Date.now()));
+    } else {
+      summaries.delete(card.dataset.offerKey);
+      set(card, '[data-offer-status]', result?.message || 'Price and availability on request');
+      if (unavailable && result.expires * 1000 > Date.now()) {
+        timers.set(card, setTimeout(() => show(card), result.expires * 1000 - Date.now()));
       }
     }
+    renderGlance();
   };
-  const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); load(); }
-  }, {rootMargin: '100px'});
-  observer.observe(section);
+  const checking = new Set();
+  const load = async (card) => {
+    if (checking.has(card)) return;
+    if (checking.size >= 2) {
+      set(card, '[data-offer-status]', 'Two prices are being checked. Try again shortly.');
+      return;
+    }
+    checking.add(card);
+    const button = card.querySelector('[data-offer-check]');
+    button.disabled = true;
+    set(card, '[data-offer-status]', 'Checking these dates with Beachcomber…');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 18000);
+    try {
+      const response = await fetch(card.dataset.priceUrl, {method: 'POST', signal: controller.signal,
+        headers: {'X-CSRFToken': csrf, 'Accept': 'application/json'}});
+      if (!response.ok) throw new Error('Price unavailable');
+      show(card, await response.json());
+    } catch (_) {
+      show(card, {message: 'This check is taking longer than usual. Try again shortly or request a quote.'});
+    } finally {
+      clearTimeout(timeout);
+      checking.delete(card);
+      button.disabled = false;
+    }
+  };
+  for (const card of cards) {
+    show(card, card.dataset.priceSnapshot ? JSON.parse(card.dataset.priceSnapshot) : null);
+    card.querySelector('[data-offer-check]').addEventListener('click', () => load(card));
+  }
+  if ('IntersectionObserver' in window && cards[0]?.dataset.priceState === 'idle') {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); load(cards[0]); }
+    });
+    observer.observe(cards[0]);
+  }
   for (const button of section.querySelectorAll('[data-season-filter]')) {
     button.addEventListener('click', () => {
       for (const option of section.querySelectorAll('[data-season-filter]')) option.setAttribute('aria-pressed', String(option === button));

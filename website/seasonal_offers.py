@@ -87,21 +87,40 @@ class SeasonalOffers:
     def __init__(self):
         self._cache = {}
         self._lock = threading.Lock()
+        self._checks = {}
+        self._slots = threading.BoundedSemaphore(2)
+
+    def snapshot(self, code, offer):
+        with self._lock:
+            cached = self._cache.get((code, offer['departure']))
+            if cached and cached[0] > time.monotonic():
+                return dict(cached[1])
+        return None
 
     def quote(self, client, code, offer):
         key = (code, offer['departure'])
-        # Single-flight refresh avoids duplicate supplier calls for simultaneous visitors.
+        # Deduplicate checks for the same date without serialising unrelated dates.
         with self._lock:
-            now = time.monotonic()
-            cached = self._cache.get(key)
-            if cached and cached[0] > now:
-                return dict(cached[1])
+            check = self._checks.setdefault(key, threading.Lock())
+        if not check.acquire(blocking=False):
+            return dict(status='busy', message='Beachcomber is already checking these dates. Try again shortly.')
+        try:
+            cached = self.snapshot(code, offer)
+            if cached is not None:
+                return cached
+            if not self._slots.acquire(blocking=False):
+                return dict(status='busy', message='Other prices are being checked. Try again shortly.')
             try:
                 result = summarise(client.quote(search_values(code, offer)), offer)
             except SupplierError:
                 result = dict(status='unavailable', message='Live pricing is temporarily unavailable. Ask Dirk for a quote.')
+            finally:
+                self._slots.release()
             result['checked'] = datetime.now(ZoneInfo('Africa/Johannesburg')).strftime('%d %b %Y, %H:%M SAST')
             ttl = 1800 if result['status'] == 'priced' else 120
             result['expires'] = time.time() + ttl
-            self._cache[key] = (time.monotonic() + ttl, result)
+            with self._lock:
+                self._cache[key] = (time.monotonic() + ttl, result)
             return dict(result)
+        finally:
+            check.release()

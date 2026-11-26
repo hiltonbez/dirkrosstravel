@@ -36,10 +36,19 @@ class BeachcomberClient:
 
     def __init__(self, key='', username='', password='', transport=None):
         self.key, self.username, self.password = key, username, password
-        self.transport = transport or requests.Session()
+        self._transport = transport
+        self._sessions = threading.local()
         self._token = None
         self._token_until = 0
         self._lock = threading.Lock()
+
+    @property
+    def transport(self):
+        if self._transport is not None:
+            return self._transport
+        if not hasattr(self._sessions, 'transport'):
+            self._sessions.transport = requests.Session()
+        return self._sessions.transport
 
     @property
     def configured(self):

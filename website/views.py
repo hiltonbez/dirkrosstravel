@@ -203,6 +203,9 @@ def resort_detail(slug):
                                   .order_by(Package.featured.desc(), Package.id)).scalars().all()
     media = media_for(resort, research)
     offers = travel_dates(resort)
+    price_cache = current_app.extensions['seasonal_offers']
+    for offer in offers:
+        offer['price'] = price_cache.snapshot(resort.code, offer)
     return render_template('resort.html', resort=resort, resorts=items, cities=CITIES, research=research,
                            packages=packages, alternatives=similar_resorts(resort, items, research),
                            faqs=resort_faqs(research) if research else [], checked=source_date(research) if research else '',

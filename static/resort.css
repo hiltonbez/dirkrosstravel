@@ -134,7 +134,8 @@
 .seasonal-card-body{padding:22px;display:flex;flex-direction:column;flex:1}
 .seasonal-offer h4{font-size:18px;margin:0 0 18px;line-height:1.45}
 .seasonal-offer p{font-size:13px;line-height:1.65}
-.seasonal-price{min-height:265px;flex:1}
+.seasonal-price{flex:1}
+.seasonal-check{margin-bottom:10px}
 .seasonal-availability{font-size:11px!important;line-height:1.5!important;background:#f1f4f5;color:#53636a;padding:7px 10px;border-radius:3px;margin-bottom:18px!important}
 .seasonal-offer[data-price-state=priced] .seasonal-availability{background:#eaf5ee;color:#23613e}
 .seasonal-offer[data-availability=request] .seasonal-availability{background:#fff4dc;color:#745313}

@@ -1,4 +1,6 @@
 from datetime import date
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -260,6 +262,31 @@ def test_cache_expiry_and_failure_hides_old_price(monkeypatch):
     assert 'sensitive' not in str(response)
 
 
+def test_slow_date_does_not_block_other_dates_or_cached_reads():
+    rows = travel_dates(resort(), date(2026, 10, 7))
+    first, second = rows[:2]
+    slow, release = Event(), Event()
+    cache = SeasonalOffers()
+
+    def quote(values):
+        if values['dateDeparture'] == first['departure']:
+            slow.set()
+            assert release.wait(5)
+        return {**result(), 'travelFromDate': values['dateDeparture'], 'travelToDate': values['dateReturn']}
+
+    supplier = Mock(quote=quote)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        active = pool.submit(cache.quote, supplier, 'MAU', first)
+        try:
+            assert slow.wait(3)
+            assert cache.quote(supplier, 'MAU', first)['status'] == 'busy'
+            assert pool.submit(cache.quote, supplier, 'MAU', second).result(timeout=3)['status'] == 'priced'
+            assert cache.snapshot('MAU', second)['person'] == 20000
+        finally:
+            release.set()
+        assert active.result(timeout=3)['status'] == 'priced'
+
+
 def test_public_endpoint_is_csrf_protected_and_whitelisted(app, monkeypatch):
     monkeypatch.setattr('website.seasonal_offers.travel_dates', lambda item: travel_dates(item, date(2026, 10, 7)))
     client = app.test_client()
@@ -279,5 +306,8 @@ def test_public_endpoint_is_csrf_protected_and_whitelisted(app, monkeypatch):
     assert response.status_code == 200 and response.json['person'] == 20000
     assert response.headers['Cache-Control'] == 'no-store'
     assert 'private-reference' not in response.text and 'never-public' not in response.text
+    warm_page = client.get(path).text
+    assert 'data-price-snapshot=' in warm_page
+    assert 'Checking supplier price...' not in warm_page
     assert client.post(path + '/seasonal-prices/arbitrary', headers={'X-CSRFToken': token}).status_code == 404
     assert supplier.quote.call_count == 1
