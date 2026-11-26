@@ -44,7 +44,8 @@ def create_app(config=None):
     app.config.update(SECRET_KEY=secret, SQLALCHEMY_DATABASE_URI=database, SQLALCHEMY_TRACK_MODIFICATIONS=False,
                       MAX_CONTENT_LENGTH=8 * 1024 * 1024, UPLOAD_FOLDER=str(ROOT / 'static' / 'uploads'),
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
-                      PERMANENT_SESSION_LIFETIME=timedelta(hours=8), WTF_CSRF_TIME_LIMIT=28800)
+                      PERMANENT_SESSION_LIFETIME=timedelta(hours=8), WTF_CSRF_TIME_LIMIT=28800,
+                      SELF_SERVICE_BOOKING=os.getenv('SELF_SERVICE_BOOKING') == '1')
     if config:
         app.config.update(config)
     import logging
@@ -67,10 +68,12 @@ def create_app(config=None):
     from .views import public
     from .admin import admin
     from .payment_views import payment
+    from .booking_views import booking
     from .commands import register_commands
     app.register_blueprint(public)
     app.register_blueprint(admin)
     app.register_blueprint(payment)
+    app.register_blueprint(booking)
     register_commands(app)
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)

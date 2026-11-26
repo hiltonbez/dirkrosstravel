@@ -1,0 +1,27 @@
+{% macro itinerary(flights, label) %}
+<div class="table-scroll"><table aria-label="{{ label }}"><thead><tr><th scope="col">Flight</th><th scope="col">Departure</th><th scope="col">Arrival</th><th scope="col">Cabin</th></tr></thead><tbody>
+{% for flight in flights %}
+<tr><td>{{ flight.get('carrier', '') }} {{ flight.get('flightRefNr', '') }}{% if flight.get('operatingCarrier') and flight.operatingCarrier != flight.get('carrier') %}<br><small>Operated by {{ flight.operatingCarrier }}</small>{% endif %}</td>
+<td>{{ flight.get('fromArpt') or flight.get('fromArptCode', '') }}<br>{{ flight.get('depDateTime', '')|string|replace('T', ' ') }}</td>
+<td>{{ flight.get('toArpt') or flight.get('toArptCode', '') }}<br>{{ flight.get('arrDateTime', '')|string|replace('T', ' ') }}</td>
+<td>{{ flight.get('cabin') or '—' }}</td></tr>
+{% endfor %}</tbody></table></div>
+{% endmacro %}
+{% set options = result.get('flight_options') %}
+{% set current = (options.current if options else []) or result.get('airGDS', []) %}
+{% if current or 'flight_options' in result %}
+<section class="room-option" aria-labelledby="quote-flight-heading">
+  <h2 id="quote-flight-heading">Flight options</h2>
+  <p>Times are local to each airport.</p>
+  {% if current %}<h3>Itinerary included in this quote</h3>{{ itinerary(current, 'Flights included in this quote') }}{% endif %}
+  {% if options and options.alternatives %}
+  <p>Alternative itineraries require an updated price. Ask Dirk to check your preferred flights.</p>
+  {% for alternative in options.alternatives %}
+  <details class="supplier-details"><summary>Alternative {{ loop.index }} · {{ alternative|map(attribute='flightRefNr')|join(' / ') }}</summary>
+  {{ itinerary(alternative, 'Alternative itinerary ' ~ loop.index) }}
+  <a class="text-link" href="{{ url_for('public.contact', quote_id=quote.id, resort=result.get('hotelName', ''), message='Please check these alternative flights for my quote: ' ~ alternative|map(attribute='flightRefNr')|join(' / ') ~ '.') }}">Ask about alternative {{ loop.index }}</a>
+  </details>
+  {% endfor %}
+  {% elif 'flight_options' in result %}<p>{{ 'Beachcomber returned no alternative itineraries.' if options else 'Alternative flights are unavailable right now.' }}</p>{% endif %}
+</section>
+{% endif %}

@@ -91,6 +91,12 @@ class Quote(db.Model):
     # Agent tokens deliberately stay server-side. This v1 does not make bookings.
 
 
+class BookingJourney(db.Model):
+    quote_id = db.Column(db.String(36), primary_key=True)
+    phase = db.Column(db.String(20), nullable=False)
+    details = db.Column(db.JSON, nullable=False)
+
+
 class PaymentAttempt(db.Model):
     return_key_hash = db.Column(db.String(64), primary_key=True)
     booking_number = db.Column(db.String(64), nullable=False, unique=True)

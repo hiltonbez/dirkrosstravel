@@ -263,7 +263,9 @@ def search_quote():
         return render_template('search.html', resorts=db.session.execute(resorts_query()).scalars().all(),
                                cities=CITIES, values=data), 400
     try:
-        result = current_app.extensions['beachcomber'].quote(data)
+        client = current_app.extensions['beachcomber']
+        result = (client.public_quote(data) if current_app.config['SELF_SERVICE_BOOKING']
+                  else client.quote(data, include_flight_options=True))
     except SupplierError as exc:
         return render_template('quote_unavailable.html', message=str(exc), search=data, resort=resort), 503
     timestamp = datetime.now(timezone.utc)

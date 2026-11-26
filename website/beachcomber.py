@@ -25,7 +25,7 @@ def api_event(endpoint, trace_id, started, outcome, status=None):
     # Never log payloads, headers, response bodies, credentials or exception text.
     logger.log(logging.INFO if outcome == 'ok' else logging.WARNING, json.dumps(dict(
         event='beachcomber_api', endpoint=endpoint if endpoint in
-        ('/getToken', '/getQuote', '/getProducts', '/getLastRatesUpdate', '/getRates', '/getPassengers',
+        ('/getToken', '/getQuote', '/getFlights', '/getProducts', '/getLastRatesUpdate', '/getRates', '/getPassengers',
          '/setPassengers', '/getSummary', '/createBooking', '/initiatePayment', '/getPaymentStatus') else 'other',
         trace_id=trace_id, outcome=outcome, http_status=status if isinstance(status, int) else None,
         elapsed_ms=round((time.monotonic() - started) * 1000))))
@@ -109,9 +109,15 @@ class BeachcomberClient:
             self._token, self._token_until = result['userToken'], time.monotonic() + min(seconds - 60, 43140)
             return self._token
 
-    def quote(self, data):
+    def quote(self, data, *, include_flight_options=False):
         payload = build_quote_payload(data)
         payload['requestToken'] = self.token()
+        return self._quote_result(payload, include_flight_options=include_flight_options)
+
+    def public_quote(self, data):
+        return self._quote_result(build_quote_payload(data), public_booking=True, include_flight_options=True)
+
+    def _quote_result(self, payload, *, public_booking=False, include_flight_options=False):
         result = self.post('/getQuote', payload)
         if not isinstance(result, dict) or not result.get('quoteRef') or not isinstance(result.get('roomOptions', []), list):
             raise SupplierError('Beachcomber returned an incomplete quote. Please try again.')
@@ -125,7 +131,34 @@ class BeachcomberClient:
         allowed = ('quoteRef', 'hotelName', 'hotelDescription', 'hotelImages', 'travelFromDate',
                    'travelToDate', 'includeAir', 'departFrom', 'includeTransfers', 'transferType',
                    'roomOptions', 'airGDS', 'inclusions', 'exclusions', 'termsAndConditions')
-        return {key: result[key] for key in allowed if key in result}
+        quote = {key: result[key] for key in allowed if key in result}
+        if public_booking:
+            quote['public_booking'] = True
+            quote['transferProductRef'] = result.get('transferProductRef') or ''
+        if include_flight_options and payload['includeAir'] == 'true' and quote.get('roomOptions'):
+            try:
+                options = self.post('/getFlights', {'quoteRequestObjRef': quote['quoteRef']},
+                                    flow_token=payload['requestToken'])
+            except SupplierError:
+                options = None
+            quote['flight_options'] = flight_options(options)
+        return quote
+
+
+def flight_options(options):
+    if not isinstance(options, dict) or not isinstance(options.get('altFlights'), list):
+        return None
+    fields = ('fromArpt', 'fromArptCode', 'toArpt', 'toArptCode', 'cabin', 'carrier', 'operatingCarrier',
+              'flightRefNr', 'depDateTime', 'arrDateTime', 'priceDiffZAR')
+
+    def segments(items):
+        if not isinstance(items, list) or not all(isinstance(item, dict) and item.get('flightRefNr') for item in items):
+            return []
+        return [{key: value for key, value in flight.items()
+                 if key in fields and isinstance(value, (str, int, float))} for flight in items]
+
+    return {'current': segments(options.get('currFlights')),
+            'alternatives': [itinerary for option in options['altFlights'] if (itinerary := segments(option))]}
 
 
 def payment_forbidden_code(response):
