@@ -44,7 +44,12 @@ def home():
 
 @public.get('/quote-search')
 def quote_search():
-    return render_template('search.html', resorts=db.session.execute(resorts_query()).scalars().all(), cities=CITIES, values={})
+    resorts = db.session.scalars(resorts_query()).all()
+    resort_code = request.args.get('resort')
+    values = {'includeAir': '' if request.args.get('flights') == 'no' else 'on'}
+    if any(resort.code == resort_code for resort in resorts):
+        values['hotelCode'] = resort_code
+    return render_template('search.html', resorts=resorts, cities=CITIES, values=values)
 
 
 @public.get('/previews/home-start-options')

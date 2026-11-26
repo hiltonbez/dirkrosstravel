@@ -21,6 +21,9 @@
 .contact-next .enquiry-steps,.narrow .enquiry-steps{grid-template-columns:1fr;gap:12px}
 .contact-next .enquiry-steps li{padding-top:12px}
 .received-actions{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+.package-card-actions{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+.package-planning>a{align-items:flex-start}
+.package-planning>a>svg{flex-shrink:0}
 @media(max-width:900px){.home-review-grid{gap:22px}.home-advisor{align-items:flex-start}.home-advisor img{width:90px;height:120px}}
 @media(max-width:700px){.home-review-grid,.enquiry-steps{grid-template-columns:1fr;gap:24px}.home-advisor{gap:18px}.home-advisor h2{font-size:24px}.home-advisor p{font-size:14px}.enquiry-next h2{font-size:26px}}
 @media(max-width:800px) and (min-width:521px){.site-footer .footer-grid>div:last-child{flex-direction:column;align-items:flex-start;gap:12px}}

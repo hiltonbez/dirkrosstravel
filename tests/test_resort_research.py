@@ -128,6 +128,7 @@ def test_home_and_package_resort_links(app, name, slug):
     client = app.test_client()
     with app.app_context():
         selected = Resort.query.filter_by(slug=slug).first()
+        resort_code = selected.code
         for package in Package.query.all():
             package.featured = package.resort_id == selected.id
         db.session.commit()
@@ -138,7 +139,8 @@ def test_home_and_package_resort_links(app, name, slug):
     card = next(row for row in re.findall(r'<article class="package-card">(.*?)</article>', packages, re.S) if name in row)
     links = re.findall(r'href="([^"]+)"', card)
     assert links[:2] == [f'/resorts/{slug}'] * 2
-    assert links[2].startswith('/packages/')
+    assert links[2] == f'/quote-search?resort={resort_code}'
+    assert links[3].startswith('/packages/')
 
 
 @pytest.mark.parametrize('code', list(RESEARCH))
@@ -165,7 +167,8 @@ def test_all_package_card_names_and_photos_link_to_matching_resort(app):
     for card in cards:
         links = re.findall(r'href="([^"]+)"', card)
         assert links[0] == links[1] and links[0].startswith('/resorts/')
-        assert links[2].startswith('/packages/')
+        assert links[2].startswith('/quote-search?resort=')
+        assert links[3].startswith('/packages/')
 
 
 def test_start_layout_options_preview_keeps_live_home_unchanged(app):
@@ -357,5 +360,11 @@ def test_phase_one_customer_confidence(app):
     for path in ('/packages', '/resorts', '/packages/1', '/compare?resort=VIC&resort=TAB'):
         response = client.get(path)
         assert response.status_code == 200
-        assert '/static/uploads/' in response.text
+        if path == '/packages':
+            images = re.findall(r'class="card-photo"[^>]*><img src="([^"]+)"', response.text)
+            assert images and all(src.startswith(('/static/uploads/', '/static/images/resort-cards/')) for src in images)
+            for src in images:
+                assert client.get(src).status_code == 200
+        else:
+            assert '/static/uploads/' in response.text
         assert 'holiday inspiration' not in response.text

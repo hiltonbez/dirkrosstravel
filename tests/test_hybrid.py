@@ -40,6 +40,22 @@ def test_hybrid_routes(hybrid, path):
     assert hybrid.test_client().get(path).status_code == 200
 
 
+def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
+    client = hybrid.test_client()
+    packages = client.get('/packages').text
+    assert '<title>Beachcomber Mauritius Packages from South Africa | Dirk Ross</title>' in packages
+    assert 'href="/quote-search?flights=no"' in packages
+    assert 'href="/quote-search?resort=VIC"' in packages
+    assert 'href="/guides/package-prices"' in packages
+    assert client.get('/guides/package-prices').status_code == 200
+    assert '<option value="VIC" selected>' in client.get('/quote-search?resort=VIC').text
+    assert 'name="includeAir" checked' in client.get('/quote-search?resort=VIC').text
+    land_only = client.get('/quote-search?flights=no&resort=VIC').text
+    assert '<option value="VIC" selected>' in land_only
+    assert 'name="includeAir" checked' not in land_only
+    assert 'value="UNKNOWN"' not in client.get('/quote-search?resort=UNKNOWN').text
+
+
 def test_finder_enquiry_handoff_private_and_persisted(hybrid):
     client = hybrid.test_client()
     data = form()
