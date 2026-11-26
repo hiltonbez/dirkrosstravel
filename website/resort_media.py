@@ -165,6 +165,20 @@ def media_for(resort, research):
         return []
 
 
+def card_image_variants(source):
+    """Find the packaged card copies of this exact photo, if available."""
+    if not isinstance(source, str) or not source.startswith('/static/'):
+        return {}
+    key = sha256(source.encode('utf-8')).hexdigest()[:20]
+    folder = Path(__file__).resolve().parent.parent / 'static/images/resort-cards'
+    variants = {}
+    for width in (400, 800):
+        filename = f'{key}-{width}.webp'
+        if (folder / filename).is_file():
+            variants[width] = f'/static/images/resort-cards/{filename}'
+    return variants
+
+
 def featured_photo(resort, research):
     photos = [row for row in media_for(resort, research) if row['category'] == 'resort']
     preferred = FEATURED_CAPTIONS.get(resort.code)

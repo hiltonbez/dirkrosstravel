@@ -70,6 +70,8 @@ def create_app(config=None):
     app.register_blueprint(public)
     app.register_blueprint(admin)
     register_commands(app)
+    from .resort_media import card_image_variants
+    app.add_template_filter(card_image_variants)
 
     @login.user_loader
     def load_user(user_id):

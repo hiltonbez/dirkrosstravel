@@ -1,3 +1,19 @@
+.hero.hybrid-hero {
+  background-image: url('images/mauritius-hero-1672.webp');
+}
+
+@media (max-width: 1200px) and (max-resolution: 1.25dppx) {
+  .hero.hybrid-hero { background-image: url('images/mauritius-hero-1200.webp'); }
+}
+
+@media (max-width: 800px) and (max-resolution: 1.25dppx) {
+  .hero.hybrid-hero { background-image: url('images/mauritius-hero-800.webp'); }
+}
+
+@media (max-width: 600px) and (min-resolution: 1.26dppx) and (max-resolution: 2dppx) {
+  .hero.hybrid-hero { background-image: url('images/mauritius-hero-1200.webp'); }
+}
+
 .home-layout { --home-gap: 64px; background: #fff; padding-bottom: 32px; }
 .home-layout > .start-section,
 .home-layout > .container.section,

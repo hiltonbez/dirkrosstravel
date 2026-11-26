@@ -1,14 +1,16 @@
 {% macro package_card(package, rate_price, resort_link=false) %}
 {% set photo = resort_photo(package.resort) %}
+{% set image = photo.src if photo else package.resort.image_url %}
+{% set variants = image|card_image_variants %}
 {% set destination = url_for('public.resort_detail', slug=package.resort.slug) if resort_link else url_for('public.package_detail', item_id=package.id) %}
 {% set resort_destination = url_for('public.resort_detail', slug=package.resort.slug) %}
 <article class="package-card">
-  <a class="card-photo" href="{{ resort_destination }}"><img src="{{ photo.src if photo else package.resort.image_url }}" alt="{{ package.resort.name ~ ': ' ~ photo.name if photo else package.resort.name ~ ' holiday inspiration' }}" loading="lazy" width="600" height="400"><span class="photo-tag">{{ package.category }}</span></a>
+  <a class="card-photo" href="{{ resort_destination }}"><img src="{{ variants.get(400, image) }}"{% if variants %} srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 700px) 100vw, (max-width: 950px) 50vw, 400px"{% endif %} alt="{{ package.resort.name ~ ': ' ~ photo.name if photo else package.resort.name ~ ' holiday inspiration' }}" loading="lazy" width="600" height="400"><span class="photo-tag">{{ package.category }}</span></a>
   <div class="card-body"><p class="eyebrow">{{ package.resort.location }}</p><h3><a href="{{ resort_destination }}">{{ package.resort.name }}</a></h3>
   <p>{{ package.nights }} nights · {{ package.meal_plan }}</p>
   {% set price = rate_price(package) %}
   {% if price %}<p class="price"><span>From</span> {{ price|money }} <small>per person sharing</small></p>{% else %}<p class="price"><span>Quote required</span><small>Tailored to your dates and party</small></p>{% endif %}
-  <a class="text-link" href="{{ destination }}">Explore this holiday <i data-lucide="arrow-right"></i></a></div>
+  <a class="text-link" href="{{ destination }}" aria-label="Explore this holiday: {{ package.resort.name if resort_link else package.title }}">Explore this holiday <i data-lucide="arrow-right" aria-hidden="true"></i></a></div>
 </article>
 {% endmacro %}
 {% macro enquiry_form(values={}, planning_summary='') %}
