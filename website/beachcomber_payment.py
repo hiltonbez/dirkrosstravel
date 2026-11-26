@@ -34,8 +34,10 @@ class HostedPayment:
         if not isinstance(amount, str) or not re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', amount) or Decimal(amount) <= 0:
             raise ValueError('Invalid payable amount from Beachcomber.')
         reference = booking.get('bookingNumber')
-        if not isinstance(reference, str) or not reference.strip() or not isinstance(flow_token, str) or not flow_token.strip():
-            raise ValueError('The booking reference and its original agent token are required.')
+        if not isinstance(reference, str) or not reference.strip():
+            raise ValueError('The booking reference is required.')
+        if flow_token is not None and (not isinstance(flow_token, str) or not flow_token.strip()):
+            raise ValueError('Use the original agent token, or None for a public booking.')
         self.client = client
         self.reference = reference
         self.amount = amount
@@ -69,7 +71,12 @@ class HostedPayment:
     def status(self):
         if not self._requested:
             raise ValueError('No payment has been attempted yet.')
-        result = self.client.post('/getPaymentStatus', {'bookingNumber': self.reference}, flow_token=self.flow_token)
-        if not self._matches(result) or result.get('status') not in PAYMENT_STATUSES:
-            raise SupplierError('Beachcomber returned an unexpected payment status.', 'invalid_payment_status')
-        return result['status']
+        return verified_status(self.client, self.reference, self.amount, self.flow_token)
+
+
+def verified_status(client, reference, amount, flow_token=None):
+    result = client.post('/getPaymentStatus', {'bookingNumber': reference}, flow_token=flow_token)
+    if (not isinstance(result, dict) or result.get('bookingNumber') != reference or result.get('currency') != 'ZAR'
+            or result.get('amount') != amount or result.get('status') not in PAYMENT_STATUSES):
+        raise SupplierError('Beachcomber returned an unexpected payment status.', 'invalid_payment_status')
+    return result['status']

@@ -1,0 +1,96 @@
+from datetime import timedelta
+from urllib.parse import urlsplit
+from unittest.mock import Mock
+
+import pytest
+
+from website import create_app
+from website.models import PaymentAttempt, db, now
+from website.payment_views import start_public_checkout
+
+
+BOOKING = {'bookingNumber': 'F123', 'paymentEligible': True, 'depositAmount': '1234.50', 'totalAmount': '4321.09'}
+PAYER = {'firstname': 'Alex', 'surname': 'Payer', 'emailAddress': 'alex@example.test', 'contactNumber': '+27000000000'}
+CHECKOUT_URL = 'https://secure.peachpayments.com/checkout/single-use-token'
+
+
+@pytest.fixture
+def checkout_app():
+    return create_app({'TESTING': True, 'SECRET_KEY': 'test', 'SQLALCHEMY_DATABASE_URI': 'sqlite://',
+                       'RATELIMIT_ENABLED': False})
+
+
+def begin_checkout(app, option='deposit'):
+    amount = BOOKING['depositAmount' if option == 'deposit' else 'totalAmount']
+    payment = {'bookingNumber': 'F123', 'amount': amount, 'currency': 'ZAR'}
+    api = Mock()
+    api.post.return_value = {**payment, 'redirectUrl': CHECKOUT_URL, 'checkoutId': 'attempt-one'}
+    app.extensions['beachcomber'] = api
+    with app.test_request_context('/'):
+        assert start_public_checkout(BOOKING, option, PAYER, 'Passenger') == CHECKOUT_URL
+    target = urlsplit(api.post.call_args.args[1]['returnUrl'])
+    assert (target.scheme, target.hostname) == ('https', 'mauritiusholidaypackages.co.za')
+    assert api.post.call_args.kwargs['flow_token'] is None
+    api.post.reset_mock()
+    return target.path, payment, api.post
+
+
+def test_cross_site_return_checks_beachcomber_and_never_reverses_confirmed_payment(checkout_app):
+    path, payment, post = begin_checkout(checkout_app)
+    post.return_value = {**payment, 'status': 'Successful'}
+    client = checkout_app.test_client(use_cookies=False)
+    response = client.post(path, data={'bookingNumber': 'F123', 'status': 'Failed', 'amount': '9999.99'})
+    assert response.status_code == 200 and 'Deposit received' in response.text and '1234.50' in response.text
+    assert '9999.99' not in response.text and path not in response.text
+    assert response.headers['X-Robots-Tag'] == 'noindex, nofollow'
+    assert response.headers['Referrer-Policy'] == 'no-referrer'
+    assert response.headers['Cache-Control'] == 'no-store'
+    assert 'Deposit received' in client.post(path, data={'bookingNumber': 'F123'}).text
+    post.assert_called_once_with('/getPaymentStatus', {'bookingNumber': 'F123'}, flow_token=None)
+    with checkout_app.app_context():
+        attempt = db.session.scalar(db.select(PaymentAttempt))
+        assert attempt.status == 'Successful' and attempt.checkout_id == 'attempt-one'
+        assert attempt.return_key_hash != path.rsplit('/', 1)[1]
+
+
+def test_return_requires_private_key_and_matching_booking(checkout_app):
+    path, _, post = begin_checkout(checkout_app)
+    client = checkout_app.test_client()
+    assert client.post('/payment-result/' + 'a' * 43, data={'bookingNumber': 'F123'}).status_code == 404
+    assert client.post(path, data={'bookingNumber': 'F999'}).status_code == 404
+    assert client.post('/contact', data={}).status_code == 400
+    post.assert_not_called()
+
+
+def test_pending_or_wrong_amount_is_not_paid_and_can_be_checked_later(checkout_app):
+    path, payment, post = begin_checkout(checkout_app, option='full')
+    post.side_effect = [{**payment, 'status': 'Successful', 'amount': '1234.50'},
+                        {**payment, 'status': 'Successful'}]
+    client = checkout_app.test_client()
+    submitted = {'bookingNumber': 'F123', 'status': 'Successful'}
+    assert 'Waiting for payment confirmation' in client.post(path, data=submitted).text
+    assert 'Waiting for payment confirmation' in client.post(path, data=submitted).text
+    assert post.call_count == 1
+    with checkout_app.app_context():
+        db.session.scalar(db.select(PaymentAttempt)).next_check_at = now() - timedelta(seconds=1)
+        db.session.commit()
+    assert 'Full payment received' in client.post(path, data=submitted).text
+    assert post.call_count == 2
+
+
+def test_init_attempt_is_registered_before_supplier_contact_and_cannot_be_duplicated(checkout_app):
+    _, _, post = begin_checkout(checkout_app)
+    with checkout_app.test_request_context('/'):
+        with pytest.raises(ValueError, match='already exists'):
+            start_public_checkout(BOOKING, 'full', PAYER, 'Passenger')
+    post.assert_not_called()
+
+
+def test_failed_status_keeps_the_booking_reference(checkout_app):
+    path, payment, post = begin_checkout(checkout_app)
+    post.return_value = {**payment, 'status': 'Failed'}
+    response = checkout_app.test_client().post(path, data={'bookingNumber': 'F123', 'status': 'Successful'})
+    assert 'Payment did not go through' in response.text
+    assert 'F123' in response.text and 'Deposit received' not in response.text
+    with checkout_app.app_context():
+        assert db.session.scalar(db.select(PaymentAttempt.status)) == 'Failed'

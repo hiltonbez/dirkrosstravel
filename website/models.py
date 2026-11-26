@@ -91,6 +91,17 @@ class Quote(db.Model):
     # Agent tokens deliberately stay server-side. This v1 does not make bookings.
 
 
+class PaymentAttempt(db.Model):
+    return_key_hash = db.Column(db.String(64), primary_key=True)
+    booking_number = db.Column(db.String(64), nullable=False, unique=True)
+    amount = db.Column(db.String(10), nullable=False)
+    option = db.Column(db.String(7), nullable=False)
+    checkout_id = db.Column(db.Text, nullable=True)
+    status = db.Column(db.String(16), nullable=False, default='Pending')
+    next_check_at = db.Column(db.DateTime(timezone=True), default=now, nullable=False)
+    created = db.Column(db.DateTime(timezone=True), default=now, nullable=False)
+
+
 class Setting(db.Model):
     key = db.Column(db.String(100), primary_key=True)
     value = db.Column(db.Text, default='', nullable=False)

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Payment Status{% endblock %}
+{% block seo %}{% endblock %}
+{% block content %}
+<section class="container section">
+  {% if attempt.status == 'Successful' %}
+    <h1>{{ 'Deposit received' if attempt.option == 'deposit' else 'Full payment received' }}</h1>
+    <p>Beachcomber confirmed your {{ 'deposit' if attempt.option == 'deposit' else 'payment' }} of ZAR {{ attempt.amount }}.</p>
+    <p>Check your email for your payment confirmation.</p>
+  {% elif attempt.status == 'Failed' %}
+    <h1>Payment did not go through</h1>
+    <p>Your booking has already been created. Contact Dirk about payment using the booking reference below.</p>
+    <a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a>
+  {% else %}
+    <h1>Waiting for payment confirmation</h1>
+    <p>Check again in a minute. Please wait for confirmation before making another payment.</p>
+    <form method="post"><input type="hidden" name="bookingNumber" value="{{ attempt.booking_number }}"><button type="submit" class="button">Check payment status</button></form>
+  {% endif %}
+  <p>Booking reference <strong>{{ attempt.booking_number }}</strong></p>
+</section>
+{% endblock %}

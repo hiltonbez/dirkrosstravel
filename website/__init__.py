@@ -66,9 +66,11 @@ def create_app(config=None):
                                                      os.getenv('BEACHCOMBER_USERNAME', ''), os.getenv('BEACHCOMBER_PASSWORD', ''))
     from .views import public
     from .admin import admin
+    from .payment_views import payment
     from .commands import register_commands
     app.register_blueprint(public)
     app.register_blueprint(admin)
+    app.register_blueprint(payment)
     register_commands(app)
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)
@@ -126,7 +128,7 @@ def create_app(config=None):
     def secure_response(response):
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
-        response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
         response.headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' https: data:; script-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
         if '/admin' in request.path or '/quote' in request.path or request.path.startswith(('/resort-finder', '/contact', '/compare')):
             response.headers['Cache-Control'] = 'no-store'
