@@ -1,0 +1,75 @@
+"""Beachcomber's hosted checkout protocol for a single payment attempt."""
+
+import re
+from decimal import Decimal
+from urllib.parse import urlsplit
+
+from .beachcomber import SupplierError
+
+
+PAYMENT_FIELDS = {'deposit': 'depositAmount', 'full': 'totalAmount'}
+PAYER_FIELDS = ('firstname', 'surname', 'emailAddress', 'contactNumber')
+PAYMENT_STATUSES = ('Successful', 'Pending', 'Failed')
+
+
+def valid_checkout_url(value):
+    if not isinstance(value, str) or any(character.isspace() for character in value):
+        return False
+    try:
+        url = urlsplit(value)
+        return (url.scheme == 'https' and url.netloc.lower() in
+                ('secure.peachpayments.com', 'secure.peachpayments.com:443')
+                and url.path.startswith('/checkout/') and len(url.path) > len('/checkout/'))
+    except ValueError:
+        return False
+
+
+class HostedPayment:
+    def __init__(self, client, booking, flow_token, option):
+        if booking.get('paymentEligible') is not True:
+            raise ValueError('This booking is ineligible for online payment.')
+        if not isinstance(option, str) or option not in PAYMENT_FIELDS:
+            raise ValueError('Choose a deposit or full payment.')
+        amount = booking.get(PAYMENT_FIELDS[option])
+        if not isinstance(amount, str) or not re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', amount) or Decimal(amount) <= 0:
+            raise ValueError('Invalid payable amount from Beachcomber.')
+        reference = booking.get('bookingNumber')
+        if not isinstance(reference, str) or not reference.strip() or not isinstance(flow_token, str) or not flow_token.strip():
+            raise ValueError('The booking reference and its original agent token are required.')
+        self.client = client
+        self.reference = reference
+        self.amount = amount
+        self.flow_token = flow_token
+        self.checkout_id = None
+        self._requested = False
+
+    def _matches(self, result):
+        return (isinstance(result, dict) and result.get('bookingNumber') == self.reference
+                and result.get('currency') == 'ZAR' and result.get('amount') == self.amount)
+
+    def start(self, payer, booking_surname, return_url):
+        if self._requested:
+            raise ValueError('Payment already attempted. Check its status first.')
+        contact = {field: payer.get(field) for field in PAYER_FIELDS}
+        if any(not isinstance(value, str) or not value.strip() for value in (*contact.values(), booking_surname)):
+            raise ValueError('Provide the payer contact details and passenger surname.')
+        self._requested = True
+        result = self.client.post('/initiatePayment', {
+            **contact, 'bookingNumber': self.reference, 'bookingSurname': booking_surname,
+            'amount': self.amount, 'returnUrl': return_url,
+        }, flow_token=self.flow_token)
+        if not self._matches(result) or not valid_checkout_url(result.get('redirectUrl')):
+            raise SupplierError('Beachcomber returned an unexpected checkout response.', 'invalid_checkout')
+        checkout_id = result.get('checkoutId')
+        if not isinstance(checkout_id, str) or not checkout_id.strip():
+            raise SupplierError('Beachcomber returned an incomplete checkout response.', 'invalid_checkout')
+        self.checkout_id = checkout_id
+        return result['redirectUrl']
+
+    def status(self):
+        if not self._requested:
+            raise ValueError('No payment has been attempted yet.')
+        result = self.client.post('/getPaymentStatus', {'bookingNumber': self.reference}, flow_token=self.flow_token)
+        if not self._matches(result) or result.get('status') not in PAYMENT_STATUSES:
+            raise SupplierError('Beachcomber returned an unexpected payment status.', 'invalid_payment_status')
+        return result['status']

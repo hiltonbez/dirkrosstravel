@@ -25,7 +25,8 @@ def api_event(endpoint, trace_id, started, outcome, status=None):
     # Never log payloads, headers, response bodies, credentials or exception text.
     logger.log(logging.INFO if outcome == 'ok' else logging.WARNING, json.dumps(dict(
         event='beachcomber_api', endpoint=endpoint if endpoint in
-        ('/getToken', '/getQuote', '/getProducts', '/getLastRatesUpdate', '/getRates') else 'other',
+        ('/getToken', '/getQuote', '/getProducts', '/getLastRatesUpdate', '/getRates', '/getPassengers',
+         '/setPassengers', '/getSummary', '/createBooking', '/initiatePayment', '/getPaymentStatus') else 'other',
         trace_id=trace_id, outcome=outcome, http_status=status if isinstance(status, int) else None,
         elapsed_ms=round((time.monotonic() - started) * 1000))))
 
@@ -44,16 +45,18 @@ class BeachcomberClient:
     def configured(self):
         return bool(self.key and self.username and self.password)
 
-    def post(self, path, payload=None, auth=None):
+    def post(self, path, payload=None, auth=None, *, flow_token=None):
         started, trace_id = time.monotonic(), uuid.uuid4().hex
         if not self.key:
             api_event(path, trace_id, started, 'missing_configuration')
             raise SupplierError('Live pricing is not connected yet. Please send Dirk an enquiry.', 'missing_configuration', trace_id=trace_id)
+        headers = {'BeachcomberKey': self.key, 'Content-Type': 'application/json'}
+        if flow_token:
+            headers['Beachcombertoken'] = flow_token
         try:
             response = self.transport.post(
                 self.BASE_URL + path, json=payload if payload is not None else {},
-                headers={'BeachcomberKey': self.key, 'Content-Type': 'application/json'},
-                auth=auth, timeout=(10, 70),
+                headers=headers, auth=auth, timeout=(10, 70), allow_redirects=False,
             )
         except requests.RequestException as exc:
             code = ('tls_error' if isinstance(exc, requests.exceptions.SSLError) else
@@ -64,8 +67,13 @@ class BeachcomberClient:
             # Do not expose credentials, tokens, raw payloads, or TLS internals to visitors.
             raise SupplierError('Beachcomber could not be reached. Please try again or send an enquiry.', code, trace_id=trace_id) from exc
         status = response.status_code if isinstance(response.status_code, int) else None
+        if status is not None and 300 <= status < 400:
+            api_event(path, trace_id, started, 'unexpected_redirect', status)
+            raise SupplierError('Beachcomber returned an unexpected redirect.', 'unexpected_redirect', status, trace_id)
         if not response.ok:
             code = 'authentication_rejected' if status in (401, 403) else 'rate_limited' if status == 429 else 'http_error'
+            if path == '/initiatePayment' and status == 403:
+                code = payment_forbidden_code(response)
             api_event(path, trace_id, started, code, status)
             raise SupplierError('Beachcomber could not complete this search. Please adjust your dates or contact Dirk.', code, status, trace_id)
         try:
@@ -118,6 +126,19 @@ class BeachcomberClient:
                    'travelToDate', 'includeAir', 'departFrom', 'includeTransfers', 'transferType',
                    'roomOptions', 'airGDS', 'inclusions', 'exclusions', 'termsAndConditions')
         return {key: result[key] for key in allowed if key in result}
+
+
+def payment_forbidden_code(response):
+    try:
+        data = response.json()
+    except ValueError:
+        return 'authentication_rejected'
+    message = data.get('errorMsg') if isinstance(data, dict) else None
+    if message == 'No return URL host is registered for this API key':
+        return 'payment_return_host_unregistered'
+    if isinstance(message, str) and message.startswith('returnUrl must be an https URL on '):
+        return 'payment_return_host_mismatch'
+    return 'authentication_rejected'
 
 
 def integer(data, key, minimum, maximum):
