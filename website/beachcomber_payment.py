@@ -12,6 +12,10 @@ PAYER_FIELDS = ('firstname', 'surname', 'emailAddress', 'contactNumber')
 PAYMENT_STATUSES = ('Successful', 'Pending', 'Failed')
 
 
+def payable_amount(value):
+    return isinstance(value, str) and re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', value) is not None and Decimal(value) > 0
+
+
 def valid_checkout_url(value):
     if not isinstance(value, str) or any(character.isspace() for character in value):
         return False
@@ -31,7 +35,7 @@ class HostedPayment:
         if not isinstance(option, str) or option not in PAYMENT_FIELDS:
             raise ValueError('Choose a deposit or full payment.')
         amount = booking.get(PAYMENT_FIELDS[option])
-        if not isinstance(amount, str) or not re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', amount) or Decimal(amount) <= 0:
+        if not payable_amount(amount):
             raise ValueError('Invalid payable amount from Beachcomber.')
         reference = booking.get('bookingNumber')
         if not isinstance(reference, str) or not reference.strip():

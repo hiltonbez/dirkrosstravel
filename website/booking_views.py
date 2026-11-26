@@ -2,23 +2,27 @@
 
 from collections import Counter
 from datetime import date
+from decimal import Decimal, InvalidOperation
+import re
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
 
 from . import limiter
 from .beachcomber import SupplierError
-from .models import BookingJourney, db
-from .views import owned_quote
+from .beachcomber_payment import payable_amount
+from .models import BookingJourney, PaymentAttempt, db
+from .payment_views import refresh_status, start_public_checkout
+from .views import owned_quote, quote_expired
 
 
 booking = Blueprint('booking', __name__, url_prefix='/quotes/<quote_id>/booking')
 
 
-def booking_quote(quote_id):
+def booking_quote(quote_id, *, allow_expired=False):
     if not current_app.config['SELF_SERVICE_BOOKING']:
         abort(404)
-    quote = owned_quote(quote_id)
+    quote = owned_quote(quote_id, allow_expired=allow_expired)
     if quote.result.get('public_booking') is not True:
         abort(404)
     return quote
@@ -114,9 +118,12 @@ def start(quote_id):
     return return_to_booking(quote_id)
 
 
-def load_journey(quote_id):
-    quote = booking_quote(quote_id)
-    return quote, db.get_or_404(BookingJourney, quote_id)
+def load_journey(quote_id, *, allow_after_booking=False):
+    quote = booking_quote(quote_id, allow_expired=allow_after_booking)
+    journey = db.get_or_404(BookingJourney, quote_id)
+    if quote_expired(quote) and journey.phase not in ('booked', 'booking_unknown', 'creating'):
+        abort(400, description='This quote has expired. Please search again for current prices.')
+    return quote, journey
 
 
 def transition(journey, expected, next_phase, details):
@@ -130,8 +137,12 @@ def transition(journey, expected, next_phase, details):
 
 @booking.get('')
 def review(quote_id):
-    quote, journey = load_journey(quote_id)
-    return booking_page(quote, journey.phase, details=journey.details)
+    quote, journey = load_journey(quote_id, allow_after_booking=True)
+    details = journey.details
+    attempt = payment_attempt(details) if journey.phase == 'booked' else None
+    options = payment_choices(details['booking']) if journey.phase == 'booked' and not quote_expired(quote) else {}
+    return booking_page(quote, journey.phase, details=details, attempt=attempt, payment_options=options,
+                        expired=quote_expired(quote))
 
 
 @booking.post('/passengers')
@@ -157,7 +168,7 @@ def passengers(quote_id):
         flash('We could not save the traveller details. Try again or ask Dirk about the quote.', 'error')
         return booking_page(quote, 'passengers', details=details, values=request.form), 503
     meal_plans = [{key: plan.get(key) for key in ('mealPlanObjRef', 'mealPlanDesc', 'mealPlanPriceZAR')} for plan in plans]
-    transition(journey, 'saving', 'meals', {**details, 'plans': meal_plans})
+    transition(journey, 'saving', 'meals', {**details, 'plans': meal_plans, 'lead_surname': people[0]['psSurname']})
     return return_to_booking(quote_id)
 
 
@@ -188,5 +199,120 @@ def meal_plan(quote_id):
         transition(journey, 'summarising', 'meals', details)
         flash('We could not load the booking summary. Try again or ask Dirk about the quote.', 'error')
         return return_to_booking(quote_id)
-    transition(journey, 'summarising', 'review', {**details, 'summary': view, 'refs': refs, 'plan_name': plan['mealPlanDesc']})
+    plan_name = plan['mealPlanDesc'] or ''
+    transition(journey, 'summarising', 'review', {**details, 'summary': view, 'refs': refs, 'plan_name': plan_name,
+                                                 'price_from': quoted_price(details['prices'], plan_name)})
+    return return_to_booking(quote_id)
+
+
+def quoted_price(packages, plan_name):
+    if not plan_name or not isinstance(plan_name, str):
+        return None
+    name = plan_name.strip().casefold()
+    matching = [item.get('packagePriceZARFrom') for item in packages
+                if str(item.get('packageDesc', '')).strip().casefold() == name]
+    if len(matching) != 1:
+        return None
+    try:
+        amount = Decimal(str(matching[0]))
+        if amount.is_finite() and 0 < amount < 10000000:
+            return f'{amount:.2f}'
+    except InvalidOperation:
+        pass
+    return None
+
+
+def booking_contact(form):
+    contact = {field: form.get(field, '').strip() for field in ('firstname', 'surname', 'emailAddress', 'mobilePhone')}
+    if any(not contact[field] or len(contact[field]) > 80 or any(char.isnumeric() for char in contact[field])
+           for field in ('firstname', 'surname')):
+        raise ValueError('Enter your first name and surname.')
+    if len(contact['emailAddress']) > 254 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', contact['emailAddress']):
+        raise ValueError('Enter a valid email address for your booking confirmation.')
+    if not re.fullmatch(r'\+?[0-9 ()-]{8,25}', contact['mobilePhone']) or sum(c.isdigit() for c in contact['mobilePhone']) < 8:
+        raise ValueError('Enter a valid mobile phone number.')
+    return contact
+
+
+@booking.post('/confirm')
+@limiter.limit('5 per minute')
+def confirm(quote_id):
+    quote, journey = load_journey(quote_id)
+    if journey.phase != 'review':
+        return return_to_booking(quote_id)
+    details = journey.details
+    if not details.get('price_from'):
+        abort(400, description='A price for this meal plan is unavailable. Ask Dirk to confirm it.')
+    try:
+        if request.form.get('accept_terms') != 'yes':
+            raise ValueError('Accept the booking terms and confirm that you want Beachcomber to create the booking.')
+        contact = booking_contact(request.form)
+    except ValueError as exc:
+        flash(str(exc), 'error')
+        return booking_page(quote, 'review', details=details, values=request.form), 400
+    if not transition(journey, 'review', 'creating', details):
+        return return_to_booking(quote_id)
+    refs = {key: details['refs'][key] for key in ('quoteRequestObjRef', 'accomObjRef', 'mealPlanObjRef')}
+    try:
+        result = supplier('/createBooking', {**contact, **refs})
+        reference = result.get('bookingNumber')
+        if not isinstance(reference, str) or not reference.strip() or len(reference) > 64:
+            raise SupplierError('Beachcomber did not return a booking reference.')
+    except SupplierError:
+        transition(journey, 'creating', 'booking_unknown', details)
+        return return_to_booking(quote_id)
+    fields = ('bookingNumber', 'confirmedStatus', 'accConfirmedStatus', 'airConfirmedStatus', 'transferConfirmedStatus',
+              'paymentEligible', 'depositAmount', 'totalAmount', 'depositDueDate', 'totalDueDate')
+    booking_result = {field: result.get(field) for field in fields}
+    booking_result['paymentEligible'] = booking_result['confirmedStatus'] is True and booking_result['paymentEligible'] is True
+    payer = {field: contact[field] for field in ('firstname', 'surname', 'emailAddress')}
+    payer['contactNumber'] = contact['mobilePhone']
+    transition(journey, 'creating', 'booked', {'room_name': details['room_name'], 'booking': booking_result,
+                                               'payer': payer, 'lead_surname': details['lead_surname']})
+    return return_to_booking(quote_id)
+
+
+def payment_attempt(details):
+    return db.session.scalar(db.select(PaymentAttempt).where(PaymentAttempt.booking_number == details['booking']['bookingNumber']))
+
+
+def payment_choices(result):
+    total, deposit = result.get('totalAmount'), result.get('depositAmount')
+    if result['paymentEligible'] is not True or not payable_amount(total):
+        return {}
+    options = {}
+    if payable_amount(deposit) and Decimal(deposit) < Decimal(total):
+        options['deposit'] = deposit
+    options['full'] = total
+    return options
+
+
+@booking.post('/pay')
+@limiter.limit('5 per minute')
+def pay(quote_id):
+    _, journey = load_journey(quote_id)
+    if journey.phase != 'booked':
+        abort(400, description='Complete your booking before paying.')
+    details = journey.details
+    option = request.form.get('option')
+    result = details['booking']
+    if option not in payment_choices(result):
+        abort(400, description='Choose an available payment option.')
+    try:
+        checkout = start_public_checkout(result, option, details['payer'], details['lead_surname'])
+    except (ValueError, SupplierError):
+        flash('We could not open online payment. Check the payment status or contact Dirk with your booking reference.', 'error')
+        return return_to_booking(quote_id)
+    return redirect(checkout, code=303)
+
+
+@booking.post('/payment-status')
+@limiter.limit('8 per minute')
+def payment_status(quote_id):
+    _, journey = load_journey(quote_id, allow_after_booking=True)
+    if journey.phase != 'booked':
+        abort(404)
+    attempt = payment_attempt(journey.details)
+    if attempt is not None and attempt.status == 'Pending':
+        refresh_status(attempt)
     return return_to_booking(quote_id)

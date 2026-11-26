@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 import re
 from unittest.mock import Mock
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -15,7 +16,8 @@ def app():
                        'SELF_SERVICE_BOOKING': True, 'RATELIMIT_ENABLED': False})
 
 
-def test_booking_review_uses_owned_quote_and_supplier_references(app):
+@pytest.mark.parametrize('outcome', ['paid', 'ineligible', 'unknown'])
+def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     departure = date.today() + timedelta(days=60)
     returning = departure + timedelta(days=7)
     room = {'roomObjRef': 'internal-room', 'roomStatus': 'Currently Available', 'accomProductName': 'Ocean room',
@@ -56,10 +58,56 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app):
     assert 'Choose a meal plan' in meals.text and 'internal-meal' not in meals.text
     summary = submit('meal-plan', meals, {'plan': '0'})
     assert 'Review your trip' in summary.text and 'Alex Sample' in summary.text and 'MK852' in summary.text
-    assert '32 000' in summary.text and summary.headers['Cache-Control'] == 'no-store'
+    assert 'ZAR 32000.00' in summary.text and summary.headers['Cache-Control'] == 'no-store'
     assert [call.args[0] for call in post.call_args_list] == ['/getPassengers', '/setPassengers', '/getSummary']
     assert post.call_args_list[1].args[1]['passengers'][0]['psObjRefName'] == 'internal-passenger'
     assert post.call_args.args[1]['mealPlanObjRef'] == 'internal-meal'
+
+    post.reset_mock(side_effect=True)
+    actual = {'bookingNumber': 'F123', 'confirmedStatus': outcome == 'paid', 'paymentEligible': outcome == 'paid',
+              'depositAmount': '6000.00', 'totalAmount': '33000.25'}
+    if outcome == 'unknown':
+        post.side_effect = SupplierError('Supplier confirmation timed out.', 'read_timeout')
+    else:
+        post.return_value = actual
+    contact = {'firstname': 'Alice', 'surname': 'Contact', 'emailAddress': 'alice@example.test', 'mobilePhone': '+27000000000'}
+    assert submit('confirm', summary, contact).status_code == 400
+    post.assert_not_called()
+    booked = submit('confirm', summary, {**contact, 'accept_terms': 'yes'})
+    assert booked.status_code == 200
+    submit('confirm', summary, {**contact, 'accept_terms': 'yes'})
+    post.assert_called_once_with('/createBooking', {**contact, 'quoteRequestObjRef': 'supplier-quote',
+                                                    'accomObjRef': 'internal-room', 'mealPlanObjRef': 'internal-meal'})
+    if outcome == 'unknown':
+        assert 'Booking status needs checking' in booked.text and 'Pay Online' not in booked.text
+        return
+    if outcome == 'ineligible':
+        assert 'Booking received for review' in booked.text and 'Pay Online' not in booked.text
+        return
+
+    assert 'Booking confirmed' in booked.text and '33000.25' in booked.text and '6000.00' in booked.text
+    assert contact['emailAddress'] not in booked.text
+    post.reset_mock()
+    checkout = 'https://secure.peachpayments.com/checkout/test'
+    post.return_value = {'bookingNumber': 'F123', 'currency': 'ZAR', 'amount': '6000.00',
+                         'redirectUrl': checkout, 'checkoutId': 'checkout-test'}
+    redirect = submit('pay', booked, {'option': 'deposit', 'amount': '1.00'}, follow=False)
+    assert redirect.status_code == 303 and redirect.location == checkout
+    assert post.call_args.args[0] == '/initiatePayment'
+    payload = post.call_args.args[1]
+    assert payload['amount'] == '6000.00' and payload['bookingSurname'] == 'Sample'
+    submit('pay', booked, {'option': 'full'}, follow=False)
+    assert post.call_count == 1
+    post.return_value = {'bookingNumber': 'F123', 'currency': 'ZAR', 'amount': '6000.00', 'status': 'Successful'}
+    returned = app.test_client(use_cookies=False).post(urlsplit(payload['returnUrl']).path, data={'bookingNumber': 'F123'})
+    assert returned.status_code == 200 and 'Deposit received' in returned.text
+    assert 'Deposit received' in client.get(path + '/booking').text
+    with app.app_context():
+        db.session.get(Quote, 'private-quote').expires = now() - timedelta(seconds=1)
+        db.session.commit()
+    assert client.get(path).status_code == 400
+    assert 'Deposit received' in client.get(path + '/booking').text
+    assert app.test_client().get(path + '/booking').status_code == 404
 
 
 @pytest.mark.parametrize('include_air, fails', [(True, False), (True, True), (False, False)])

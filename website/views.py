@@ -276,14 +276,18 @@ def search_quote():
     return redirect(url_for('public.quote_result', quote_id=item.id))
 
 
-def owned_quote(quote_id):
+def owned_quote(quote_id, *, allow_expired=False):
     item = db.get_or_404(Quote, quote_id)
     if item.owner != session.get('quote_owner'):
         abort(404)
-    expiry = item.expires.replace(tzinfo=timezone.utc) if item.expires.tzinfo is None else item.expires
-    if expiry <= datetime.now(timezone.utc):
+    if not allow_expired and quote_expired(item):
         abort(400, description='This quote has expired. Please search again for current prices.')
     return item
+
+
+def quote_expired(item):
+    expiry = item.expires.replace(tzinfo=timezone.utc) if item.expires.tzinfo is None else item.expires
+    return expiry <= datetime.now(timezone.utc)
 
 
 @public.get('/quotes/<quote_id>')
