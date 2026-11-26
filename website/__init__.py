@@ -72,6 +72,8 @@ def create_app(config=None):
     register_commands(app)
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)
+    from .seo import canonical_url
+    app.add_template_global(canonical_url)
 
     @login.user_loader
     def load_user(user_id):

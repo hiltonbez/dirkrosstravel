@@ -16,7 +16,7 @@
 {% block description %}{{ site.get('about_meta_description', '') }}{% endblock %}
 {% block seo %}
 <link rel="stylesheet" href="{{ url_for('static', filename='about.css') }}">
-<link rel="canonical" href="{{ url_for('public.page', slug='about', _external=True) }}">
+<link rel="canonical" href="{{ canonical_url(url_for('public.page', slug='about')) }}">
 <meta property="og:type" content="profile">
 <meta property="og:title" content="{{ page.title }}">
 <meta property="og:description" content="{{ site.get('about_meta_description', '') }}">

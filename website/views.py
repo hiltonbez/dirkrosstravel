@@ -11,6 +11,7 @@ from .beachcomber import CITIES, SupplierError, build_quote_payload
 from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
 from .hybrid_content import GUIDES
+from .seo import canonical_url
 
 public = Blueprint('public', __name__)
 
@@ -324,22 +325,22 @@ def enquiry_received():
 @public.get('/sitemap.xml')
 def sitemap():
     root = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
-    urls = [url_for('public.' + endpoint, _external=True) for endpoint in
+    urls = [url_for('public.' + endpoint) for endpoint in
             ('home', 'packages', 'resorts', 'resort_finder', 'compare', 'guides')]
-    urls += [url_for('public.resort_detail', slug=r.slug, _external=True) for r in db.session.execute(resorts_query()).scalars()]
-    urls += [url_for('public.package_detail', item_id=p.id, _external=True) for p in
+    urls += [url_for('public.resort_detail', slug=r.slug) for r in db.session.execute(resorts_query()).scalars()]
+    urls += [url_for('public.package_detail', item_id=p.id) for p in
              db.session.execute(db.select(Package).join(Resort).where(Package.published.is_(True), Resort.published.is_(True))).scalars()]
     for page in db.session.execute(db.select(Page).where(Page.published.is_(True))).scalars():
-        urls.append(url_for('public.guide_detail', slug=page.slug[6:], _external=True) if page.slug.startswith('guide-')
-                    else url_for('public.page', slug=page.slug, _external=True))
+        urls.append(url_for('public.guide_detail', slug=page.slug[6:]) if page.slug.startswith('guide-')
+                    else url_for('public.page', slug=page.slug))
     for location in urls:
-        SubElement(SubElement(root, 'url'), 'loc').text = location
+        SubElement(SubElement(root, 'url'), 'loc').text = canonical_url(location)
     return Response(tostring(root, encoding='utf-8', xml_declaration=True), mimetype='application/xml')
 
 
 @public.get('/robots.txt')
 def robots():
-    return Response('User-agent: *\nDisallow: /admin\nDisallow: /quotes/\nSitemap: ' + url_for('public.sitemap', _external=True) + '\n', mimetype='text/plain')
+    return Response('User-agent: *\nDisallow: /admin\nDisallow: /quotes/\nSitemap: ' + canonical_url(url_for('public.sitemap')) + '\n', mimetype='text/plain')
 
 
 @public.get('/favicon.ico')

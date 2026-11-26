@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block document_title %}{% block title %}Mauritius Holiday Packages{% endblock %} | Dirk Ross{% endblock %}</title>
   <meta name="description" content="{% block description %}Explore Mauritius resorts and plan your holiday with Dirk Ross, Flight Centre Independent.{% endblock %}">
-  {% block seo %}<link rel="canonical" href="{{ request.base_url }}">{% endblock %}
+  {% block seo %}<link rel="canonical" href="{{ canonical_url(request.script_root ~ request.path) }}">{% endblock %}
   <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/dirk-ross-logo.jpg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css') }}">
