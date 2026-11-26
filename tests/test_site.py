@@ -104,7 +104,40 @@ def test_enquiry_persists_and_escapes_content(app, client):
 
 
 def test_enquiry_requires_consent(client):
-    assert client.post('/contact', data=dict(csrf_token=csrf(client), name='Test Person', email='person@example.test', message='Please arrange a holiday.')).status_code == 400
+    response = client.post('/contact', data=dict(csrf_token=csrf(client), name='Test Person',
+                                               email='person@example.test', message='Please arrange a holiday.'))
+    assert response.status_code == 400
+    assert 'href="#enquiry-consent"' in response.text
+    assert 'href="#enquiry-email"' not in response.text
+
+
+def test_enquiry_short_message_and_field_specific_correction(app, client):
+    data = dict(csrf_token=csrf(client), name='Test Person', email='bad-email', message='Quote?', consent='on')
+    response = client.post('/contact', data=data)
+    assert response.status_code == 400
+    assert 'href="#enquiry-email"' in response.text
+    assert 'aria-describedby="enquiry-email-error"' in response.text
+    assert 'href="#enquiry-message"' not in response.text
+    assert 'name="consent" required checked' in response.text and '>Quote?</textarea>' in response.text
+    response = client.post('/contact', data={**data, 'email': 'person@example.test'}, follow_redirects=True)
+    assert response.status_code == 200 and 'Your enquiry has been received.' in response.text
+    with app.app_context():
+        assert db.session.scalar(db.select(Enquiry.message)) == 'Quote?'
+
+
+def test_expired_quote_can_be_enquired_about_without_retyping_a_message(app, client):
+    with app.app_context():
+        db.session.add(Quote(id='historic-test', owner='owner', request={}, result={'quoteRef': 'supplier-ref'},
+                             expires=datetime.now(timezone.utc) - timedelta(minutes=1)))
+        db.session.commit()
+    with client.session_transaction() as session:
+        session['quote_owner'] = 'owner'
+    data = dict(csrf_token=csrf(client), name='Test Person', email='person@example.test', quote_id='historic-test', consent='on')
+    assert client.get('/quotes/historic-test').status_code == 400
+    assert client.post('/contact', data=data).status_code == 302
+    with app.app_context():
+        saved = db.session.scalar(db.select(Enquiry))
+        assert saved.quote_id == 'historic-test' and 'attached quote' in saved.message
 
 
 def test_dashboard_counts_enquiries_in_all_statuses(app, client):

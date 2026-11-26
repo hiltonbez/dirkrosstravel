@@ -13,15 +13,19 @@
   <a class="text-link" href="{{ destination }}" aria-label="Explore this holiday: {{ package.resort.name if resort_link else package.title }}">Explore this holiday <i data-lucide="arrow-right" aria-hidden="true"></i></a></div>
 </article>
 {% endmacro %}
-{% macro enquiry_form(values={}, planning_summary='') %}
-<form method="post" action="{{ url_for('public.contact') }}" class="stack-form">
+{% macro enquiry_error_attributes(errors, field) %}{% if field in errors %} aria-invalid="true" aria-describedby="enquiry-{{ field }}-error"{% endif %}{% endmacro %}
+{% macro enquiry_error(errors, field) %}{% if field in errors %}<small class="finder-error" id="enquiry-{{ field }}-error">{{ errors[field] }}</small>{% endif %}{% endmacro %}
+{% macro enquiry_form(values={}, planning_summary='', errors={}) %}
+<form method="post" id="enquiry-form" action="{{ url_for('public.contact', _anchor='enquiry-form') }}" class="stack-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if errors %}<div class="flash error" role="alert"><strong>Check your enquiry</strong><ul>{% for field, error in errors.items() %}<li><a href="#enquiry-{{ field }}">{{ error }}</a></li>{% endfor %}</ul></div>{% endif %}
   {% if planning_summary|default('') %}<details class="brief-details" open><summary>Your attached travel brief</summary><pre>{{ planning_summary }}</pre></details>{% endif %}
   {% if values.get('quote_id') %}<input type="hidden" name="quote_id" value="{{ values.quote_id }}">{% endif %}
-  <div class="form-row"><label>Your name<input name="name" autocomplete="name" maxlength="120" required value="{{ values.get('name', '') }}"></label><label>Email address<input type="email" name="email" autocomplete="email" maxlength="254" required value="{{ values.get('email', '') }}"></label></div>
-  <div class="form-row"><label>Phone number<input name="phone" autocomplete="tel" maxlength="40" value="{{ values.get('phone', '') }}"></label><label>Resort<input name="resort" maxlength="180" value="{{ values.get('resort', '') }}"></label></div>
-  <label>Your holiday plans<textarea name="message" rows="5" minlength="10" maxlength="5000" required>{{ values.get('message', '') }}</textarea></label>
-  <label class="check-label"><input type="checkbox" name="consent" required> I agree that Dirk may contact me about this enquiry.</label>
+  <div class="form-row"><label>Your name<input id="enquiry-name" name="name" autocomplete="name" maxlength="120" required value="{{ values.get('name', '') }}"{{ enquiry_error_attributes(errors, 'name') }}>{{ enquiry_error(errors, 'name') }}</label><label>Email address<input id="enquiry-email" type="email" name="email" autocomplete="email" maxlength="254" required value="{{ values.get('email', '') }}"{{ enquiry_error_attributes(errors, 'email') }}>{{ enquiry_error(errors, 'email') }}</label></div>
+  <div class="form-row"><label>Phone number<input id="enquiry-phone" type="tel" name="phone" autocomplete="tel" maxlength="40" value="{{ values.get('phone', '') }}"{{ enquiry_error_attributes(errors, 'phone') }}>{{ enquiry_error(errors, 'phone') }}</label><label>Resort<input name="resort" maxlength="180" value="{{ values.get('resort', '') }}"></label></div>
+  {% set has_context = values.get('quote_id') or planning_summary %}
+  <label>{{ 'Anything else? (optional)' if has_context else 'Your holiday plans' }}<textarea id="enquiry-message" name="message" rows="5" maxlength="5000"{% if not has_context %} required{% endif %}{{ enquiry_error_attributes(errors, 'message') }}>{{ values.get('message', '') }}</textarea>{{ enquiry_error(errors, 'message') }}</label>
+  <label class="check-label"><input id="enquiry-consent" type="checkbox" name="consent" required{% if values.get('consent') == 'on' %} checked{% endif %}{{ enquiry_error_attributes(errors, 'consent') }}> I agree that Dirk may contact me about this enquiry.</label>{{ enquiry_error(errors, 'consent') }}
   <button class="button" type="submit">Send enquiry <i data-lucide="arrow-right"></i></button>
 </form>
 {% endmacro %}

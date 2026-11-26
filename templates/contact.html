@@ -12,5 +12,5 @@
   {% if site.get('whatsapp_number') %}<p><a class="button" href="https://wa.me/{{ site.whatsapp_number }}" target="_blank" rel="noopener">WhatsApp Dirk <i data-lucide="message-circle"></i></a></p>{% endif %}
   <p class="muted">Your details are stored for Dirk to review and respond to this enquiry.</p>
   <div class="contact-next"><h2>What happens next?</h2>{% include 'enquiry_steps.html' %}<p class="muted">Submitting an enquiry does not make a booking or hold a price. For time-sensitive travel, contact me directly.</p></div>
-</div><div>{{ enquiry_form(values, planning_summary) }}</div></section>
+</div><div>{{ enquiry_form(values, planning_summary, errors|default({})) }}</div></section>
 {% endblock %}

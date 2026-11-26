@@ -307,15 +307,29 @@ def contact():
     if request.method == 'POST':
         name, email = values.get('name', '').strip(), values.get('email', '').strip()
         message = values.get('message', '').strip()
+        phone = values.get('phone', '').strip()
         quote_id = values.get('quote_id') or None
-        if quote_id:
-            owned_quote(quote_id)
-        if not (2 <= len(name) <= 120 and len(email) <= 254 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)
-                and 10 <= len(message) <= 5000 and len(values.get('phone', '')) <= 40 and values.get('consent') == 'on'):
-            flash('Please enter your name, a valid email, a message of 10 to 5000 characters, and consent to be contacted.', 'error')
-            return render_template('contact.html', values=values, planning_summary=planning_summary), 400
-        db.session.add(Enquiry(name=name, email=email, phone=values.get('phone', '').strip(),
-                               resort=values.get('resort', '')[:180], message=message + ('\n\n' + planning_summary if planning_summary else ''), quote_id=quote_id))
+        quote = owned_quote(quote_id, allow_expired=True) if quote_id else None
+        errors = {}
+        if not name or len(name) > 120:
+            errors['name'] = 'Enter your name using up to 120 characters.'
+        if len(email) > 254 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+            errors['email'] = 'Enter a valid email address, such as name@example.com.'
+        if len(phone) > 40:
+            errors['phone'] = 'Enter a phone number using up to 40 characters.'
+        if len(message) > 5000:
+            errors['message'] = 'Shorten your message to 5,000 characters or fewer.'
+        elif not message and not (quote or planning_summary):
+            errors['message'] = 'Tell Dirk what you’d like help with.'
+        if values.get('consent') != 'on':
+            errors['consent'] = 'Tick the box to allow Dirk to contact you about this enquiry.'
+        if errors:
+            return render_template('contact.html', values=values, planning_summary=planning_summary, errors=errors), 400
+        if not message and quote:
+            message = 'Please follow up on my attached quote.'
+        enquiry_message = '\n\n'.join(part for part in (message, planning_summary) if part)
+        db.session.add(Enquiry(name=name, email=email, phone=phone,
+                               resort=values.get('resort', '')[:180], message=enquiry_message, quote_id=quote_id))
         db.session.commit()
         session.pop('planning_brief', None)
         session.pop('comparison_codes', None)
