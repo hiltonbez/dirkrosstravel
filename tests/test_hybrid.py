@@ -6,7 +6,7 @@ from werkzeug.datastructures import MultiDict
 
 from website import create_app
 from website.hybrid_content import setup_hybrid
-from website.models import Enquiry, Page, Resort, User, db
+from website.models import Enquiry, Page, Resort, Setting, User, db
 from website.planning import reviewed_tags, shortlist, validate_brief
 from website.seed import seed
 
@@ -46,7 +46,7 @@ def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     assert '<title>Beachcomber Mauritius Packages from South Africa | Dirk Ross</title>' in packages
     assert 'href="/quote-search?flights=no"' in packages
     assert 'href="/quote-search?resort=VIC"' in packages
-    assert 'href="/guides/package-prices"' in packages
+    assert 'href="/guides/mauritius-packages-with-flights"' in packages
     assert client.get('/guides/package-prices').status_code == 200
     assert '<option value="VIC" selected>' in client.get('/quote-search?resort=VIC').text
     assert 'name="includeAir" value="on" checked' in client.get('/quote-search?resort=VIC').text
@@ -56,6 +56,21 @@ def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     assert 'name="includeAir" value="on" checked' not in land_only
     assert 'data-flights-only>Departure city' in land_only
     assert 'value="UNKNOWN"' not in client.get('/quote-search?resort=UNKNOWN').text
+
+
+def test_flights_guide_prefills_departure_and_appears_in_sitemap(hybrid):
+    client = hybrid.test_client()
+    path = '/guides/mauritius-packages-with-flights'
+    assert 'href="/quote-search?departure=cape+town"' in client.get(path).text
+    assert '/guides/mauritius-packages-with-flights' in client.get('/sitemap.xml').text
+    assert 'value="CAPE TOWN" selected' in client.get('/quote-search?departure=cape+town').text
+    assert 'value="UNKNOWN" selected' not in client.get('/quote-search?departure=unknown').text
+    with hybrid.app_context():
+        db.session.delete(db.session.scalar(db.select(Page).where(Page.slug == 'guide-mauritius-packages-with-flights')))
+        db.session.delete(db.session.get(Setting, 'flights_guide_initialized'))
+        db.session.commit()
+        setup_hybrid()
+    assert client.get(path).status_code == 200
 
 
 def test_finder_enquiry_handoff_private_and_persisted(hybrid):

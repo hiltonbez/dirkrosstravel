@@ -2,6 +2,7 @@
 from .models import Page, Resort, Setting, db
 
 BASE = 'https://www.beachcomber.co.za/hotels/mauritius/'
+FLIGHTS_GUIDE_SLUG = 'mauritius-packages-with-flights'
 FACTS = {
     'MAU': ('mauricia-beachcomber-resort-spa', 'beach,family,activities,spa,all-inclusive',
             'Compare a room near the beachfront with a family apartment; they are different accommodation choices.'),
@@ -33,11 +34,32 @@ GUIDES = [
      '## Start with a map and your plans\n\nThink about whether you want days at the resort, access to a town, golf or excursions. Location is one decision factor, not a guarantee of weather or sea conditions.\n\n## Compare your actual resorts\n\nOur Beachcomber catalogue includes locations such as Grand Baie, Trou aux Biches, Pointe aux Piments, Le Morne and Blue Bay. Compare the specific properties rather than assuming every hotel on a coast feels the same.\n\n## Check time and convenience\n\nAsk about airport transfers, excursion pickup arrangements and the transport you will need. Avoid judging travel times solely by straight-line distance.\n\n## Balance setting with accommodation\n\nAn appealing coastline does not resolve room layout, meal plan or budget. Compare those details alongside location, and ask Dirk about seasonal considerations for your intended dates.'),
     ('honeymoon-planning', 'Planning your Mauritius honeymoon', 'Choose the atmosphere and details that suit both of you.', 'resort-3.jpg',
      '## Define your ideal days together\n\nDecide whether you want a quiet setting, activities, spa time, excursions or easy dining. Romance is personal: a resort label is not a substitute for those preferences.\n\n## Confirm the room, not just the property\n\nCheck location, view, privacy and any adults-only wing restrictions. Photos of a premium suite do not mean that suite is included in an entry-level quote.\n\n## Check offer eligibility\n\nAsk whether a honeymoon offer applies to your dates and accommodation, and which documents or wedding-date details the supplier requires. Do not assume promotions combine.\n\n## Make the enquiry specific\n\nInclude your departure city, dates, nights and budget basis. Mention the experience you want and any essentials; Dirk can then compare options with a personalised supplier quote.'),
+    (FLIGHTS_GUIDE_SLUG, 'Mauritius packages with flights from South Africa',
+     'Choose a departure city and compare the full trip in rand, including flights, accommodation and transfers.', 'resort-vic.jpg',
+     '''## Start with your departure airport
+
+Choose the city you would actually leave from. If you are comparing a quote from Johannesburg with one from Cape Town or Durban, account for any extra travel or overnight stay needed to reach the airport. The departure choice starts a supplier search. Routes, connections and flight availability depend on your dates.
+
+## Compare the itinerary and the package total
+
+Check the outbound and return flight times, connection lengths and the airport you return to. Check the number of nights at the resort separately from the flight dates. Compare the total in rand for everyone travelling and confirm whether baggage and airport transfers are included. A lower price can mean a different flight, meal plan or room.
+
+## If you already have flights
+
+Choose **Resort only** to price the accommodation without flights. Use your resort check-in and check-out dates, and check whether transfers are included or need to be arranged separately. Before buying flights separately, check the room availability and the cancellation terms on both parts of the trip.
+
+## If Beachcomber does not return flights
+
+Try another departure city you can realistically reach or shift your dates. Keep the same traveller details in both searches so the totals are comparable. When travelling with children or infants, use their ages at departure. Contact Dirk if the dates are fixed or you need help checking a connection.'''),
 ]
 
 
 def setup_hybrid():
     if db.session.get(Setting, 'hybrid_content_initialized'):
+        if not db.session.get(Setting, 'flights_guide_initialized'):
+            add_missing_guide(next(guide for guide in GUIDES if guide[0] == FLIGHTS_GUIDE_SLUG))
+            db.session.add(Setting(key='flights_guide_initialized', value='yes'))
+            db.session.commit()
         return
     for resort in db.session.execute(db.select(Resort)).scalars():
         if resort.code in FACTS and not resort.planning_source and not resort.planning_tags:
@@ -46,8 +68,15 @@ def setup_hybrid():
             resort.planning_reviewed, resort.consideration = '2026-10-03', caution
             if resort.code == 'DIN':
                 resort.unavailable_from, resort.unavailable_to = '2027-05-15', '2027-10-16'
-    for slug, title, summary, image, body in GUIDES:
-        if not db.session.execute(db.select(Page).where(Page.slug == 'guide-' + slug)).scalar_one_or_none():
-            db.session.add(Page(slug='guide-' + slug, title=title, body=body, published=True))
+    for guide in GUIDES:
+        add_missing_guide(guide)
     db.session.add(Setting(key='hybrid_content_initialized', value='yes'))
+    db.session.add(Setting(key='flights_guide_initialized', value='yes'))
     db.session.commit()
+
+
+def add_missing_guide(guide):
+    slug, title, _, _, body = guide
+    page_slug = 'guide-' + slug
+    if db.session.scalar(db.select(Page.id).where(Page.slug == page_slug)) is None:
+        db.session.add(Page(slug=page_slug, title=title, body=body, published=True))

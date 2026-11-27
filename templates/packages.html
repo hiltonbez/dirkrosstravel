@@ -28,7 +28,7 @@
 <section class="container section section-topless" aria-labelledby="compare-package-heading">
   <h2 id="compare-package-heading">What to compare before you book</h2>
   <div class="start-paths package-planning">
-    <a href="{{ url_for('public.guide_detail', slug='package-prices') }}"><i data-lucide="plane" aria-hidden="true"></i><div><h3>Flights and transfers</h3><p>Check the itinerary, baggage and airport transfers in your quote. Flight options depend on your departure city and dates.</p></div><i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    <a href="{{ url_for('public.guide_detail', slug=flights_guide_slug or 'package-prices') }}"><i data-lucide="plane" aria-hidden="true"></i><div><h3>Flights and transfers</h3><p>Check the itinerary, baggage and airport transfers in your quote. Flight options depend on your departure city and dates.</p></div><i data-lucide="arrow-right" aria-hidden="true"></i></a>
     <a href="{{ url_for('public.guide_detail', slug='meal-plans') }}"><i data-lucide="utensils" aria-hidden="true"></i><div><h3>Meal plans</h3><p>Compare what half board and all-inclusive cover at your resort, including drinks and restaurant restrictions.</p></div><i data-lucide="arrow-right" aria-hidden="true"></i></a>
     <a href="{{ url_for('public.guide_detail', slug='family-rooms') }}"><i data-lucide="users" aria-hidden="true"></i><div><h3>Room and party price</h3><p>Use the total for everyone travelling. Children’s ages and the room arrangement can change what you pay.</p></div><i data-lucide="arrow-right" aria-hidden="true"></i></a>
   </div>

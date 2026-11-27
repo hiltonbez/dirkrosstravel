@@ -89,6 +89,7 @@ def create_app(config=None):
 
     @app.context_processor
     def common():
+        from .hybrid_content import FLIGHTS_GUIDE_SLUG
         from .sync import current_rate_price
         from .resort_media import featured_photo
         from .resort_research import research_for
@@ -103,6 +104,7 @@ def create_app(config=None):
         pages = [page for page in all_pages if not page.slug.startswith('guide-')]
         return dict(site=settings, live_connected=app.extensions['beachcomber'].configured, rate_price=current_rate_price, resort_photo=resort_photo,
                     published_pages=pages, published_about=any(page.slug == 'about' for page in pages),
+                    flights_guide_slug=FLIGHTS_GUIDE_SLUG if any(page.slug == 'guide-' + FLIGHTS_GUIDE_SLUG for page in all_pages) else None,
                     min_departure=(datetime.now(ZoneInfo('Africa/Johannesburg')).date() + timedelta(days=10)).isoformat(),
                     current_year=datetime.now().year,
                     demo_database=app.config['SQLALCHEMY_DATABASE_URI'].startswith('sqlite:'))

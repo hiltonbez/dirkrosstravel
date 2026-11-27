@@ -12,7 +12,7 @@ from . import limiter
 from .beachcomber import CITIES, SupplierError, build_quote_payload
 from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
-from .hybrid_content import GUIDES
+from .hybrid_content import FLIGHTS_GUIDE_SLUG, GUIDES
 from .seo import canonical_url
 
 public = Blueprint('public', __name__)
@@ -49,6 +49,9 @@ def quote_search():
     resorts = db.session.scalars(resorts_query()).all()
     resort_code = request.args.get('resort')
     values = {'includeAir': '' if request.args.get('flights') == 'no' else 'on'}
+    departure = request.args.get('departure', '').strip().upper()
+    if departure in CITIES:
+        values['departureCity'] = departure
     if any(resort.code == resort_code for resort in resorts):
         values['hotelCode'] = resort_code
     return render_template('search.html', resorts=resorts, cities=CITIES, values=values)
@@ -108,7 +111,8 @@ def guide_detail(slug):
     page = db.session.execute(db.select(Page).where(Page.slug == 'guide-' + slug, Page.published.is_(True))).scalar_one_or_none()
     if not page:
         abort(404)
-    return render_template('guide.html', page=page, guides=[g for g in guide_items() if g['page'].id != page.id][:3])
+    return render_template('guide.html', page=page, guides=[g for g in guide_items() if g['page'].id != page.id][:3],
+                           departure_options=CITIES if slug == FLIGHTS_GUIDE_SLUG else ())
 
 
 @public.route('/resort-finder', methods=['GET', 'POST'])
