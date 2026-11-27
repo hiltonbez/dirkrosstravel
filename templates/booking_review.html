@@ -72,7 +72,16 @@
     <h3>Waiting for payment confirmation</h3>
     <form method="post" action="{{ url_for('booking.payment_status', quote_id=quote.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">Check payment status</button></form>
   {% elif attempt %}
-    <h3>Payment did not go through</h3><p>Contact Dirk with your booking reference to arrange payment.</p>
+    <h3>Payment did not go through</h3>
+    {% if payment_options.get(attempt.option) == attempt.amount %}
+    <p>Try the same payment again for this booking.</p>
+    <form method="post" action="{{ url_for('booking.pay', quote_id=quote.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="option" value="{{ attempt.option }}">
+      <input type="hidden" name="retry" value="yes">
+      <button type="submit" class="button">Try again · ZAR {{ attempt.amount }}</button>
+    </form>
+    {% else %}<p>Contact Dirk with your booking reference to arrange payment.</p>{% endif %}
   {% elif payment_options %}
     <h3>Pay Online</h3><p>You can pay by card through Peach Payments or follow the payment instructions in your booking email.</p>
     <form method="post" action="{{ url_for('booking.pay', quote_id=quote.id) }}">

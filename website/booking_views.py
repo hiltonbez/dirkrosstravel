@@ -299,7 +299,8 @@ def pay(quote_id):
     if option not in payment_choices(result):
         abort(400, description='Choose an available payment option.')
     try:
-        checkout = start_public_checkout(result, option, details['payer'], details['lead_surname'])
+        checkout = start_public_checkout(result, option, details['payer'], details['lead_surname'],
+                                         retry=request.form.get('retry') == 'yes')
     except (ValueError, SupplierError):
         flash('We could not open online payment. Check the payment status or contact Dirk with your booking reference.', 'error')
         return return_to_booking(quote_id)

@@ -11,39 +11,53 @@ from sqlalchemy.exc import IntegrityError
 from . import csrf, limiter
 from .beachcomber import SupplierError
 from .beachcomber_payment import HostedPayment, verified_status
-from .models import PaymentAttempt, db, now
+from .models import BookingJourney, PaymentAttempt, db, now
 
 
 payment = Blueprint('payment', __name__, url_prefix='/payment-result')
 PAYMENT_ORIGIN = 'https://mauritiusholidaypackages.co.za'
 
 
-def start_public_checkout(booking, option, payer, booking_surname):
-    """Start one attempt for a booking created without an agent token."""
+def start_public_checkout(booking, option, payer, booking_surname, *, retry=False):
+    """Start a public checkout, replacing a verified failure only on request."""
     client = current_app.extensions['beachcomber']
     hosted = HostedPayment(client, booking, None, option)
     if len(hosted.reference) > 64:
         raise ValueError('Invalid Beachcomber booking reference.')
     key = secrets.token_urlsafe(32)
-    attempt = PaymentAttempt(return_key_hash=sha256(key.encode('ascii')).hexdigest(),
-                             booking_number=hosted.reference, amount=hosted.amount, option=option)
-    db.session.add(attempt)
-    try:
+    key_hash = sha256(key.encode('ascii')).hexdigest()
+    timestamp = now()
+    check_after = timestamp + timedelta(minutes=2)
+    if retry:
+        claim = db.session.execute(PaymentAttempt.__table__.update().where(
+            PaymentAttempt.booking_number == hosted.reference, PaymentAttempt.status == 'Failed',
+            PaymentAttempt.checkout_id.is_not(None), PaymentAttempt.option == option, PaymentAttempt.amount == hosted.amount,
+        ).values(return_key_hash=key_hash, status='Pending', checkout_id=None, created=timestamp, next_check_at=check_after))
+        changed = claim.rowcount == 1
         db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        if db.session.scalar(db.select(PaymentAttempt.return_key_hash).where(PaymentAttempt.booking_number == hosted.reference)):
-            raise ValueError('A payment attempt already exists for this booking.') from None
-        raise
+        if not changed:
+            raise ValueError('Only a verified failed payment can be retried.')
+    else:
+        db.session.add(PaymentAttempt(return_key_hash=key_hash, booking_number=hosted.reference, amount=hosted.amount,
+                                      option=option, next_check_at=check_after))
+        try:
+            db.session.commit()
+        except IntegrityError:
+            db.session.rollback()
+            if db.session.scalar(db.select(PaymentAttempt.return_key_hash).where(PaymentAttempt.booking_number == hosted.reference)):
+                raise ValueError('A payment attempt already exists for this booking.') from None
+            raise
     return_url = PAYMENT_ORIGIN + url_for('payment.result', key=key)
     checkout = hosted.start(payer, booking_surname, return_url)
-    attempt.checkout_id = hosted.checkout_id
+    db.session.execute(PaymentAttempt.__table__.update().where(PaymentAttempt.return_key_hash == key_hash).values(
+        checkout_id=hosted.checkout_id, next_check_at=now()))
     db.session.commit()
     return checkout
 
 
 def refresh_status(attempt):
     key, reference, amount = attempt.return_key_hash, attempt.booking_number, attempt.amount
+    checkout_id = attempt.checkout_id
     timestamp = now()
     lease_until = timestamp + timedelta(minutes=2)
     claim = db.session.execute(PaymentAttempt.__table__.update().where(
@@ -56,6 +70,9 @@ def refresh_status(attempt):
     try:
         status = verified_status(client, reference, amount)
     except SupplierError:
+        status = 'Pending'
+    if status == 'Failed' and not checkout_id:
+        # An initiation timeout may leave the supplier reporting an earlier attempt.
         status = 'Pending'
     db.session.execute(PaymentAttempt.__table__.update().where(
         PaymentAttempt.return_key_hash == key, PaymentAttempt.status == 'Pending', PaymentAttempt.next_check_at == lease_until,
@@ -76,7 +93,18 @@ def result(key):
         abort(404)
     if attempt.status == 'Pending':
         refresh_status(attempt)
-    return render_template('payment_result.html', attempt=attempt)
+        attempt = db.session.get(PaymentAttempt, key_hash)
+        if attempt is None:
+            abort(404)
+    quote_id = None
+    if attempt.status == 'Failed' and current_app.config['SELF_SERVICE_BOOKING']:
+        matches = db.session.scalars(db.select(BookingJourney.quote_id).where(
+            BookingJourney.phase == 'booked',
+            BookingJourney.details['booking']['bookingNumber'].as_string() == attempt.booking_number,
+        ).limit(2)).all()
+        if len(matches) == 1:
+            quote_id = matches[0]
+    return render_template('payment_result.html', attempt=attempt, quote_id=quote_id)
 
 
 @payment.after_request

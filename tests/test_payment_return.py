@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from website import create_app
+from website.beachcomber import SupplierError
 from website.models import PaymentAttempt, db, now
 from website.payment_views import start_public_checkout
 
@@ -94,3 +95,44 @@ def test_failed_status_keeps_the_booking_reference(checkout_app):
     assert 'F123' in response.text and 'Deposit received' not in response.text
     with checkout_app.app_context():
         assert db.session.scalar(db.select(PaymentAttempt.status)) == 'Failed'
+
+
+def test_retry_has_new_checkout_and_rejects_old_callback_and_duplicate(checkout_app):
+    old_path, payment, post = begin_checkout(checkout_app)
+    client = checkout_app.test_client()
+    post.return_value = {**payment, 'status': 'Failed'}
+    assert 'Payment did not go through' in client.post(old_path, data={'bookingNumber': 'F123'}).text
+    post.reset_mock()
+    post.return_value = {**payment, 'redirectUrl': CHECKOUT_URL + '-new', 'checkoutId': 'attempt-two'}
+    with checkout_app.test_request_context('/'):
+        with pytest.raises(ValueError, match='verified failed payment'):
+            start_public_checkout(BOOKING, 'full', PAYER, 'Passenger', retry=True)
+        assert start_public_checkout(BOOKING, 'deposit', PAYER, 'Passenger', retry=True) == CHECKOUT_URL + '-new'
+        with pytest.raises(ValueError, match='verified failed payment'):
+            start_public_checkout(BOOKING, 'deposit', PAYER, 'Passenger', retry=True)
+    post.assert_called_once()
+    new_path = urlsplit(post.call_args.args[1]['returnUrl']).path
+    assert new_path != old_path
+    assert client.post(old_path, data={'bookingNumber': 'F123'}).status_code == 404
+    post.return_value = {**payment, 'status': 'Successful'}
+    assert 'Deposit received' in client.post(new_path, data={'bookingNumber': 'F123'}).text
+
+
+def test_retry_timeout_cannot_turn_previous_failure_into_another_retry(checkout_app):
+    old_path, payment, post = begin_checkout(checkout_app)
+    post.return_value = {**payment, 'status': 'Failed'}
+    checkout_app.test_client().post(old_path, data={'bookingNumber': 'F123'})
+    post.side_effect = SupplierError('Timeout.', 'read_timeout')
+    with checkout_app.test_request_context('/'):
+        with pytest.raises(SupplierError):
+            start_public_checkout(BOOKING, 'deposit', PAYER, 'Passenger', retry=True)
+        retry_path = urlsplit(post.call_args.args[1]['returnUrl']).path
+    post.side_effect = None
+    with checkout_app.app_context():
+        db.session.scalar(db.select(PaymentAttempt)).next_check_at = now() - timedelta(seconds=1)
+        db.session.commit()
+    response = checkout_app.test_client().post(retry_path, data={'bookingNumber': 'F123'})
+    assert 'Waiting for payment confirmation' in response.text
+    with checkout_app.test_request_context('/'):
+        with pytest.raises(ValueError, match='verified failed payment'):
+            start_public_checkout(BOOKING, 'deposit', PAYER, 'Passenger', retry=True)

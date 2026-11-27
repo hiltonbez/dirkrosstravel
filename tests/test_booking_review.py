@@ -16,7 +16,7 @@ def app():
                        'SELF_SERVICE_BOOKING': True, 'RATELIMIT_ENABLED': False})
 
 
-@pytest.mark.parametrize('outcome', ['paid', 'ineligible', 'unknown'])
+@pytest.mark.parametrize('outcome', ['paid', 'retry', 'ineligible', 'unknown'])
 def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     departure = date.today() + timedelta(days=60)
     returning = departure + timedelta(days=7)
@@ -64,7 +64,8 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     assert post.call_args.args[1]['mealPlanObjRef'] == 'internal-meal'
 
     post.reset_mock(side_effect=True)
-    actual = {'bookingNumber': 'F123', 'confirmedStatus': outcome == 'paid', 'paymentEligible': outcome == 'paid',
+    eligible = outcome in ('paid', 'retry')
+    actual = {'bookingNumber': 'F123', 'confirmedStatus': eligible, 'paymentEligible': eligible,
               'depositAmount': '6000.00', 'totalAmount': '33000.25'}
     if outcome == 'unknown':
         post.side_effect = SupplierError('Supplier confirmation timed out.', 'read_timeout')
@@ -98,6 +99,17 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     assert payload['amount'] == '6000.00' and payload['bookingSurname'] == 'Sample'
     submit('pay', booked, {'option': 'full'}, follow=False)
     assert post.call_count == 1
+    if outcome == 'retry':
+        post.return_value = {'bookingNumber': 'F123', 'currency': 'ZAR', 'amount': '6000.00', 'status': 'Failed'}
+        failed = app.test_client(use_cookies=False).post(urlsplit(payload['returnUrl']).path, data={'bookingNumber': 'F123'})
+        assert 'Return to your booking' in failed.text
+        retry = client.get(path + '/booking')
+        assert 'Try again' in retry.text
+        post.return_value = {'bookingNumber': 'F123', 'currency': 'ZAR', 'amount': '6000.00',
+                             'redirectUrl': checkout + '-new', 'checkoutId': 'checkout-retry'}
+        redirect = submit('pay', retry, {'option': 'deposit', 'retry': 'yes'}, follow=False)
+        assert redirect.location == checkout + '-new'
+        payload = post.call_args.args[1]
     post.return_value = {'bookingNumber': 'F123', 'currency': 'ZAR', 'amount': '6000.00', 'status': 'Successful'}
     returned = app.test_client(use_cookies=False).post(urlsplit(payload['returnUrl']).path, data={'bookingNumber': 'F123'})
     assert returned.status_code == 200 and 'Deposit received' in returned.text
