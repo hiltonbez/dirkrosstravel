@@ -73,6 +73,26 @@ def test_flights_guide_prefills_departure_and_appears_in_sitemap(hybrid):
     assert client.get(path).status_code == 200
 
 
+def test_family_guide_links_to_published_resorts_and_prefills_quote(hybrid):
+    client = hybrid.test_client()
+    path = '/guides/family-rooms'
+    response = client.get(path)
+    assert response.status_code == 200
+    assert '<title>Mauritius Family Holiday Packages from South Africa | Dirk Ross</title>' in response.text
+    assert 'X-Robots-Tag' not in response.headers
+    assert path in client.get('/sitemap.xml').text
+    assert 'href="/resorts/canonnier-beachcomber#families"' in response.text
+    assert 'href="/quote-search?resort=CAN"' in response.text
+    assert '<option value="CAN" selected>' in client.get('/quote-search?resort=CAN').text
+    assert 'href="/quote-search?flights=no"' in response.text
+    assert 'href="/guides/family-rooms"' in client.get('/packages?category=Family').text
+    with hybrid.app_context():
+        resort = db.session.scalar(db.select(Resort).where(Resort.code == 'CAN'))
+        resort.published = False
+        db.session.commit()
+    assert 'href="/quote-search?resort=CAN"' not in client.get(path).text
+
+
 def test_finder_enquiry_handoff_private_and_persisted(hybrid):
     client = hybrid.test_client()
     data = form()

@@ -1,4 +1,13 @@
-{% extends 'base.html' %}{% block title %}{{ page.title }}{% endblock %}{% block description %}{% if departure_options %}Compare Mauritius packages with flights from South Africa. Choose your departure city, check prices in rand and compare flights, rooms, meal plans and transfers.{% else %}{{ page.title }}: practical questions and useful comparisons for South African travellers planning a Beachcomber Mauritius holiday.{% endif %}{% endblock %}{% block content %}<section class="container section guide-article"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('public.home') }}">Home</a><i data-lucide="chevron-right"></i><a href="{{ url_for('public.guides') }}">Mauritius guide</a></nav><p class="eyebrow">MAURITIUS HOLIDAY PLANNING</p><h1>{{ page.title }}</h1>{% if departure_options %}
+{% extends 'base.html' %}
+{% block title %}{{ 'Mauritius Family Holiday Packages from South Africa' if family_guide else page.title }}{% endblock %}
+{% block description %}{% if family_guide %}Compare Beachcomber resorts for a Mauritius family holiday. Check family rooms, school holiday options and live package prices in rand from South Africa.{% elif departure_options %}Compare Mauritius packages with flights from South Africa. Choose your departure city, check prices in rand and compare flights, rooms, meal plans and transfers.{% else %}{{ page.title }}: practical questions and useful comparisons for South African travellers planning a Beachcomber Mauritius holiday.{% endif %}{% endblock %}
+{% block content %}
+<section class="container section guide-article">
+<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('public.home') }}">Home</a><i data-lucide="chevron-right"></i><a href="{{ url_for('public.guides') }}">Mauritius guide</a></nav>
+<p class="eyebrow">MAURITIUS HOLIDAY PLANNING</p>
+<h1>{{ page.title }}</h1>
+{% if family_guide %}{% include 'family_guide_options.html' %}{% endif %}
+{% if departure_options %}
 <section aria-labelledby="departure-quotes">
   <h2 id="departure-quotes">Check packages from your departure city</h2>
   <div class="planning-actions">

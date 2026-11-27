@@ -12,7 +12,7 @@ from . import limiter
 from .beachcomber import CITIES, SupplierError, build_quote_payload
 from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
-from .hybrid_content import FLIGHTS_GUIDE_SLUG, GUIDES
+from .hybrid_content import FAMILY_GUIDE_SLUG, FAMILY_RESORT_NOTES, FLIGHTS_GUIDE_SLUG, GUIDES
 from .seo import canonical_url
 
 public = Blueprint('public', __name__)
@@ -111,8 +111,14 @@ def guide_detail(slug):
     page = db.session.execute(db.select(Page).where(Page.slug == 'guide-' + slug, Page.published.is_(True))).scalar_one_or_none()
     if not page:
         abort(404)
+    family_resorts = []
+    if slug == FAMILY_GUIDE_SLUG:
+        resorts = db.session.scalars(resorts_query().where(Resort.code.in_(FAMILY_RESORT_NOTES))).all()
+        by_code = {resort.code: resort for resort in resorts}
+        family_resorts = [(by_code[code], note) for code, note in FAMILY_RESORT_NOTES.items() if code in by_code]
     return render_template('guide.html', page=page, guides=[g for g in guide_items() if g['page'].id != page.id][:3],
-                           departure_options=CITIES if slug == FLIGHTS_GUIDE_SLUG else ())
+                           departure_options=CITIES if slug == FLIGHTS_GUIDE_SLUG else (),
+                           family_guide=slug == FAMILY_GUIDE_SLUG, family_resorts=family_resorts)
 
 
 @public.route('/resort-finder', methods=['GET', 'POST'])
