@@ -2,7 +2,7 @@
 
 import re
 import secrets
-from datetime import timedelta
+from datetime import timedelta, timezone
 from hashlib import sha256
 
 from flask import Blueprint, abort, current_app, render_template, request, url_for
@@ -16,6 +16,13 @@ from .models import BookingJourney, PaymentAttempt, db, now
 
 payment = Blueprint('payment', __name__, url_prefix='/payment-result')
 PAYMENT_ORIGIN = 'https://mauritiusholidaypackages.co.za'
+RECONCILIATION_WINDOW = timedelta(minutes=32)
+STATUS_CHECK_MINUTES = (1, 2, 5, 15, 30)
+
+
+def status_check_window_open(attempt, timestamp=None):
+    created = attempt.created if attempt.created.tzinfo else attempt.created.replace(tzinfo=timezone.utc)
+    return (timestamp or now()) <= created + RECONCILIATION_WINDOW
 
 
 def start_public_checkout(booking, option, payer, booking_surname, *, retry=False):
@@ -59,13 +66,16 @@ def refresh_status(attempt):
     key, reference, amount = attempt.return_key_hash, attempt.booking_number, attempt.amount
     checkout_id = attempt.checkout_id
     timestamp = now()
+    if not status_check_window_open(attempt, timestamp):
+        return None
+    created = attempt.created if attempt.created.tzinfo else attempt.created.replace(tzinfo=timezone.utc)
     lease_until = timestamp + timedelta(minutes=2)
     claim = db.session.execute(PaymentAttempt.__table__.update().where(
         PaymentAttempt.return_key_hash == key, PaymentAttempt.status == 'Pending', PaymentAttempt.next_check_at <= timestamp,
     ).values(next_check_at=lease_until))
     db.session.commit()
     if claim.rowcount != 1:
-        return
+        return None
     client = current_app.extensions['beachcomber']
     try:
         status = verified_status(client, reference, amount)
@@ -74,10 +84,15 @@ def refresh_status(attempt):
     if status == 'Failed' and not checkout_id:
         # An initiation timeout may leave the supplier reporting an earlier attempt.
         status = 'Pending'
-    db.session.execute(PaymentAttempt.__table__.update().where(
+    next_check = next((created + timedelta(minutes=minute) for minute in STATUS_CHECK_MINUTES
+                       if created + timedelta(minutes=minute) >= timestamp + timedelta(seconds=45)),
+                      created + RECONCILIATION_WINDOW + timedelta(minutes=1))
+    saved = db.session.execute(PaymentAttempt.__table__.update().where(
         PaymentAttempt.return_key_hash == key, PaymentAttempt.status == 'Pending', PaymentAttempt.next_check_at == lease_until,
-    ).values(status=status, next_check_at=now() + timedelta(minutes=1)))
+    ).values(status=status, next_check_at=next_check))
+    updated = saved.rowcount == 1
     db.session.commit()
+    return status if updated else None
 
 
 @payment.post('/<key>')
@@ -104,7 +119,8 @@ def result(key):
         ).limit(2)).all()
         if len(matches) == 1:
             quote_id = matches[0]
-    return render_template('payment_result.html', attempt=attempt, quote_id=quote_id)
+    return render_template('payment_result.html', attempt=attempt, quote_id=quote_id,
+                           can_check=status_check_window_open(attempt))
 
 
 @payment.after_request

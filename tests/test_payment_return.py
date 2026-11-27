@@ -6,7 +6,7 @@ import pytest
 
 from website import create_app
 from website.beachcomber import SupplierError
-from website.models import PaymentAttempt, db, now
+from website.models import BookingJourney, Enquiry, PaymentAttempt, Quote, db, now
 from website.payment_views import start_public_checkout
 
 
@@ -136,3 +136,37 @@ def test_retry_timeout_cannot_turn_previous_failure_into_another_retry(checkout_
     with checkout_app.test_request_context('/'):
         with pytest.raises(ValueError, match='verified failed payment'):
             start_public_checkout(BOOKING, 'deposit', PAYER, 'Passenger', retry=True)
+
+
+def test_reconciliation_confirms_a_due_payment_without_a_browser_return(checkout_app):
+    _, payment, post = begin_checkout(checkout_app)
+    post.return_value = {**payment, 'status': 'Successful'}
+    cli = checkout_app.test_cli_runner()
+    assert 'disabled' in cli.invoke(args=['reconcile-payments']).output
+    post.assert_not_called()
+    checkout_app.config['SELF_SERVICE_BOOKING'] = True
+    with checkout_app.app_context():
+        db.session.add(PaymentAttempt(return_key_hash='old', booking_number='F456', amount='1234.50', option='deposit',
+                                      created=now() - timedelta(minutes=40), next_check_at=now() - timedelta(minutes=5)))
+        db.session.commit()
+    response = cli.invoke(args=['reconcile-payments'])
+    assert response.exit_code == 0 and 'Checked 1 payments. 1 confirmed' in response.output
+    with checkout_app.app_context():
+        assert db.session.scalar(db.select(PaymentAttempt.status).where(PaymentAttempt.booking_number == 'F123')) == 'Successful'
+        assert db.session.get(PaymentAttempt, 'old').status == 'Pending'
+    post.assert_called_once_with('/getPaymentStatus', {'bookingNumber': 'F123'}, flow_token=None)
+
+
+def test_purge_quotes_keeps_booking_records_and_enquiry_history(checkout_app):
+    with checkout_app.app_context():
+        db.session.add_all(Quote(id=key, owner='owner', request={}, result={}, expires=now() - timedelta(minutes=1))
+                           for key in ('draft', 'booked', 'unknown', 'historical', 'unused'))
+        db.session.add_all([BookingJourney(quote_id='draft', phase='review', details={}),
+                            BookingJourney(quote_id='booked', phase='booked', details={}),
+                            BookingJourney(quote_id='unknown', phase='booking_unknown', details={}),
+                            Enquiry(name='Example', email='contact@example.test', message='Quote', quote_id='historical')])
+        db.session.commit()
+    assert checkout_app.test_cli_runner().invoke(args=['purge-quotes']).exit_code == 0
+    with checkout_app.app_context():
+        assert set(db.session.scalars(db.select(Quote.id))) == {'booked', 'unknown', 'historical'}
+        assert set(db.session.scalars(db.select(BookingJourney.quote_id))) == {'booked', 'unknown'}

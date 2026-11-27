@@ -70,7 +70,9 @@
     <h3>{{ 'Deposit received' if attempt.option == 'deposit' else 'Full payment received' }}</h3><p>Beachcomber verified ZAR {{ attempt.amount }}.</p>
   {% elif attempt and attempt.status == 'Pending' %}
     <h3>Waiting for payment confirmation</h3>
+    {% if can_check %}
     <form method="post" action="{{ url_for('booking.payment_status', quote_id=quote.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="button">Check payment status</button></form>
+    {% else %}<p>Contact Dirk with your booking reference before paying again.</p>{% endif %}
   {% elif attempt %}
     <h3>Payment did not go through</h3>
     {% if payment_options.get(attempt.option) == attempt.amount %}

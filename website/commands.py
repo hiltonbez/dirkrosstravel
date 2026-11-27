@@ -1,10 +1,11 @@
 import re
+from datetime import timedelta
 
 import click
 from flask_migrate import upgrade
 
 from . import ROOT
-from .models import User, db
+from .models import BookingJourney, Enquiry, PaymentAttempt, Quote, User, db, now
 from .seed import seed
 from .sync import sync_catalogue
 
@@ -51,9 +52,30 @@ def register_commands(app):
 
     @app.cli.command('purge-quotes')
     def purge_quotes():
-        """Remove expired locally cached quotes."""
-        from datetime import datetime, timezone
-        from .models import Quote
-        db.session.execute(db.delete(Quote).where(Quote.expires < datetime.now(timezone.utc)))
+        """Remove expired quote drafts and retain submitted booking records."""
+        expired = Quote.expires < now()
+        db.session.execute(db.delete(BookingJourney).where(
+            BookingJourney.quote_id.in_(db.select(Quote.id).where(expired)),
+            BookingJourney.phase.not_in(('creating', 'booking_unknown', 'booked')),
+        ))
+        db.session.execute(db.delete(Quote).where(expired, ~db.exists().where(BookingJourney.quote_id == Quote.id),
+                                                  ~db.exists().where(Enquiry.quote_id == Quote.id)))
         db.session.commit()
-        click.echo('Expired quotes removed.')
+        click.echo('Expired quote drafts removed.')
+
+    @app.cli.command('reconcile-payments')
+    @click.option('--limit', type=click.IntRange(1, 20), default=5, show_default=True)
+    def reconcile_payments(limit):
+        """Check due hosted payments without creating or retrying a payment."""
+        from .payment_views import RECONCILIATION_WINDOW, refresh_status
+        if not app.config['SELF_SERVICE_BOOKING']:
+            click.echo('Self-service payments are disabled.')
+            return
+        timestamp = now()
+        attempts = db.session.scalars(db.select(PaymentAttempt).where(
+            PaymentAttempt.status == 'Pending', PaymentAttempt.next_check_at <= timestamp,
+            PaymentAttempt.created >= timestamp - RECONCILIATION_WINDOW,
+        ).order_by(PaymentAttempt.next_check_at).limit(limit)).all()
+        states = [refresh_status(attempt) for attempt in attempts]
+        click.echo(f'Checked {sum(state is not None for state in states)} payments. '
+                   f'{states.count("Successful")} confirmed, {states.count("Failed")} failed, {states.count("Pending")} pending.')

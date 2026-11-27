@@ -12,7 +12,7 @@ from . import limiter
 from .beachcomber import SupplierError
 from .beachcomber_payment import payable_amount
 from .models import BookingJourney, PaymentAttempt, db
-from .payment_views import refresh_status, start_public_checkout
+from .payment_views import refresh_status, start_public_checkout, status_check_window_open
 from .views import owned_quote, quote_expired
 
 
@@ -142,7 +142,7 @@ def review(quote_id):
     attempt = payment_attempt(details) if journey.phase == 'booked' else None
     options = payment_choices(details['booking']) if journey.phase == 'booked' and not quote_expired(quote) else {}
     return booking_page(quote, journey.phase, details=details, attempt=attempt, payment_options=options,
-                        expired=quote_expired(quote))
+                        expired=quote_expired(quote), can_check=attempt is not None and status_check_window_open(attempt))
 
 
 @booking.post('/passengers')
