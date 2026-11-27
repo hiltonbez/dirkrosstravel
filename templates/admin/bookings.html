@@ -1,0 +1,47 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<h1>Bookings</h1>
+{% if not config.SELF_SERVICE_BOOKING %}<p>Public self-service checkout is currently disabled.</p>{% endif %}
+{% if rows %}
+<div class="table-scroll">
+  <table>
+    <thead><tr><th scope="col">Trip</th><th scope="col">Beachcomber reference</th><th scope="col">Booking</th><th scope="col">Payment</th></tr></thead>
+    <tbody>
+    {% for journey, quote, payment in rows %}
+    {% set booking = journey.details.get('booking', {}) %}
+    {% set contact = journey.details.get('payer', {}) %}
+    <tr>
+      <td>{% if quote %}<strong>{{ quote.result.get('hotelName') or journey.details.get('room_name', '') }}</strong>
+        {% if quote.request.get('dateDeparture') and quote.request.get('dateReturn') %}<br>{{ quote.request.dateDeparture }} to {{ quote.request.dateReturn }}{% endif %}
+        {% else %}{{ journey.details.get('room_name', 'Trip details unavailable') }}{% endif %}
+        {% if contact.get('emailAddress') %}<br><a href="mailto:{{ contact.emailAddress }}">{{ contact.emailAddress }}</a>{% endif %}
+      </td>
+      <td>{% if booking.get('bookingNumber') %}Booking {{ booking.bookingNumber }}<br>{% endif %}
+        {% if quote and quote.result.get('quoteRef') %}Quote {{ quote.result.quoteRef }}{% else %}Website quote {{ journey.quote_id }}{% endif %}
+      </td>
+      <td>{% if journey.phase == 'booking_unknown' %}<strong>Needs checking</strong><br>Beachcomber did not confirm the outcome.
+        {% elif journey.phase == 'creating' %}<strong>Request started</strong><br>Check with Beachcomber if it remains unresolved.
+        {% elif booking.get('confirmedStatus') is sameas true %}Confirmed
+        {% else %}Needs supplier review{% endif %}
+        {% if booking.get('priceChanged') %}<br>Supplier total changed after booking.{% endif %}
+      </td>
+      <td>{% if payment and payment.status == 'Successful' %}
+          {{ 'Deposit received' if payment.option == 'deposit' else 'Paid in full' }}<br>ZAR {{ payment.amount }}
+        {% elif payment and payment.status == 'Failed' %}Payment failed
+        {% elif payment %}<strong>{{ 'Pending confirmation' if status_check_window_open(payment) else 'Needs payment check' }}</strong><br>ZAR {{ payment.amount }}
+        {% elif booking.get('paymentEligible') %}No online payment started
+        {% else %}No online payment recorded{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}<p>No submitted bookings to show.</p>{% endif %}
+{% if page > 1 or has_next %}
+<nav class="planning-actions" aria-label="Booking pages">
+  {% if page > 1 %}<a class="text-link" href="{{ url_for('admin.bookings', page=page-1) }}">Previous page</a>{% endif %}
+  {% if has_next %}<a class="text-link" href="{{ url_for('admin.bookings', page=page+1) }}">Next page</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

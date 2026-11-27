@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from . import ROOT, limiter
 from .beachcomber import HOTEL_CODES, SupplierError
-from .models import Enquiry, Package, Page, Quote, Resort, Setting, User, db
+from .models import BookingJourney, Enquiry, Package, Page, PaymentAttempt, Quote, Resort, Setting, User, db
+from .payment_views import status_check_window_open
 from .about_content import ABOUT_SECTIONS
 from .sync import sync_catalogue
 from .planning import TAG_OPTIONS
@@ -268,6 +269,25 @@ def enquiry_quote(item_id):
                                                         quote=quote, result=quote.result if quote else {}))
     response.headers['Cache-Control'] = 'no-store'
     return response
+
+
+@admin.get('/bookings')
+@login_required
+def bookings():
+    page = max(1, request.args.get('page', 1, type=int))
+    page_size = 50
+    if page > 10000:
+        abort(404)
+    booking_number = BookingJourney.details['booking']['bookingNumber'].as_string()
+    requested_at = BookingJourney.details['booking_requested_at'].as_string()
+    rows = db.session.execute(db.select(BookingJourney, Quote, PaymentAttempt)
+                              .outerjoin(Quote, Quote.id == BookingJourney.quote_id)
+                              .outerjoin(PaymentAttempt, PaymentAttempt.booking_number == booking_number)
+                              .where(BookingJourney.phase.in_(('creating', 'booking_unknown', 'booked')))
+                              .order_by(requested_at.desc().nulls_last(), Quote.created.desc().nulls_last(), BookingJourney.quote_id)
+                              .offset((page - 1) * page_size).limit(page_size + 1)).all()
+    return render_template('admin/bookings.html', rows=rows[:page_size], page=page, has_next=len(rows) > page_size,
+                           status_check_window_open=status_check_window_open)
 
 
 @admin.route('/settings', methods=['GET', 'POST'])

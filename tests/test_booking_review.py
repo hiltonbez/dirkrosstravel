@@ -7,7 +7,7 @@ import pytest
 
 from website import create_app
 from website.beachcomber import BeachcomberClient, SupplierError
-from website.models import Quote, db, now
+from website.models import BookingJourney, Quote, db, now
 
 
 @pytest.fixture
@@ -93,6 +93,10 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
                                      'accomObjRef': 'internal-room', 'mealPlanObjRef': 'internal-meal'}
     if outcome == 'unknown':
         assert 'Booking status needs checking' in booked.text and 'Pay Online' not in booked.text
+        assert contact['emailAddress'] not in booked.text
+        with app.app_context():
+            recorded = db.session.get(BookingJourney, 'private-quote').details
+            assert recorded['payer']['emailAddress'] == contact['emailAddress'] and recorded['booking_requested_at']
         return
     if outcome == 'ineligible':
         assert 'Booking received for review' in booked.text and 'Pay Online' not in booked.text

@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from . import limiter
 from .beachcomber import SupplierError
 from .beachcomber_payment import payable_amount
-from .models import BookingJourney, PaymentAttempt, db
+from .models import BookingJourney, PaymentAttempt, db, now
 from .payment_views import refresh_status, start_public_checkout, status_check_window_open
 from .views import owned_quote, quote_expired
 
@@ -267,6 +267,9 @@ def confirm(quote_id):
     if quote_expired(quote):
         transition(journey, 'rechecking', 'review', details)
         abort(400, description='This quote expired during the price check. Please search again.')
+    payer = {field: contact[field] for field in ('firstname', 'surname', 'emailAddress')}
+    payer['contactNumber'] = contact['mobilePhone']
+    details = {**details, 'payer': payer, 'booking_requested_at': now().isoformat()}
     if not transition(journey, 'rechecking', 'creating', details):
         return return_to_booking(quote_id)
     refs = {key: details['refs'][key] for key in ('quoteRequestObjRef', 'accomObjRef', 'mealPlanObjRef')}
@@ -285,10 +288,9 @@ def confirm(quote_id):
                                       and booking_result['totalAmount'] != details['package_total'])
     booking_result['paymentEligible'] = (booking_result['confirmedStatus'] is True and booking_result['paymentEligible'] is True
                                          and not booking_result['priceChanged'])
-    payer = {field: contact[field] for field in ('firstname', 'surname', 'emailAddress')}
-    payer['contactNumber'] = contact['mobilePhone']
     transition(journey, 'creating', 'booked', {'room_name': details['room_name'], 'booking': booking_result,
-                                               'payer': payer, 'lead_surname': details['lead_surname']})
+                                               'payer': payer, 'lead_surname': details['lead_surname'],
+                                               'booking_requested_at': details['booking_requested_at']})
     return return_to_booking(quote_id)
 
 

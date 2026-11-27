@@ -8,7 +8,7 @@ import requests
 
 from website import create_app
 from website.beachcomber import BeachcomberClient, SupplierError, build_quote_payload
-from website.models import Enquiry, Package, Page, Quote, Resort, Setting, User, db
+from website.models import BookingJourney, Enquiry, Package, Page, PaymentAttempt, Quote, Resort, Setting, User, db, now
 from website.seed import seed
 from website.sync import current_rate_price, sync_catalogue
 
@@ -151,6 +151,36 @@ def test_dashboard_counts_enquiries_in_all_statuses(app, client):
     signin(client)
     response = client.get('/admin/')
     assert '<span>Enquiries</span><strong>1</strong>' in response.text
+
+
+def test_admin_booking_overview_uses_saved_statuses(app, client):
+    supplier = Mock()
+    app.extensions['beachcomber'] = supplier
+    assert client.get('/admin/bookings').status_code == 302
+    with app.app_context():
+        for key in ('paid', 'pending', 'unknown', 'draft'):
+            db.session.add(Quote(id=key, owner='owner-' + key, request={'dateDeparture': '2027-03-08', 'dateReturn': '2027-03-15'},
+                                 result={'quoteRef': 'quote-' + key, 'hotelName': 'Mauricia'}, expires=now() + timedelta(hours=1)))
+        db.session.add_all([
+            BookingJourney(quote_id='paid', phase='booked', details={'booking': {'bookingNumber': 'F123', 'confirmedStatus': True},
+                                                                    'payer': {'emailAddress': 'guest@example.test'}}),
+            BookingJourney(quote_id='pending', phase='booked', details={'booking': {'bookingNumber': 'F456', 'confirmedStatus': True}}),
+            BookingJourney(quote_id='unknown', phase='booking_unknown', details={'room_name': 'Standard Room'}),
+            BookingJourney(quote_id='draft', phase='meals', details={}),
+            PaymentAttempt(return_key_hash='private-token-hash', booking_number='F123', amount='1200.00', option='deposit',
+                           checkout_id='private-checkout-id', status='Successful'),
+            PaymentAttempt(return_key_hash='pending-token-hash', booking_number='F456', amount='3000.00', option='full',
+                           created=now() - timedelta(minutes=60)),
+        ])
+        db.session.commit()
+    signin(client)
+    response = client.get('/admin/bookings')
+    assert response.status_code == 200 and response.headers['Cache-Control'] == 'no-store'
+    assert response.headers['X-Robots-Tag'] == 'noindex, nofollow'
+    assert all(text in response.text for text in ('Booking F123', 'Booking F456', 'Deposit received', 'Needs payment check',
+                                                  'Needs checking', 'Quote quote-unknown', 'guest@example.test'))
+    assert not any(text in response.text for text in ('quote-draft', 'private-checkout-id', 'private-token-hash', 'owner-paid'))
+    assert not supplier.mock_calls
 
 
 def test_about_sections_can_be_saved_through_admin(app, client):
