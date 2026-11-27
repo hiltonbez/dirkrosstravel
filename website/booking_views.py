@@ -74,6 +74,7 @@ def passenger_details(quote, passengers, form):
             raise ValueError('Choose a title and gender for each traveller.')
         defaults = {field: passenger.get(field, 'N') for field in ('psIsBride', 'psIsGroom')}
         defaults['psWeddingDate'] = passenger.get('psWeddingDate', '')
+        defaults.update(psContactNumber='', psFrequentFlyerAirline='', psFrequentFlyerNumber='')
         people.append({**defaults, **names, 'psObjRefName': passenger['psObjRefName'], 'psReqPaxRef': passenger['psReqPaxRef'],
                        'psTitle': title, 'psGender': gender, 'psDOB': birthday.isoformat(), 'psAge': str(age)})
     child_ages = sorted(int(person['psAge']) for person in people if 2 <= int(person['psAge']) < 18)
@@ -106,7 +107,7 @@ def start(quote_id):
         return redirect(url_for('public.quote_result', quote_id=quote_id), code=303)
     # Keep supplier references and any offer flags server-side. The user supplies the personal details.
     fields = ('psObjRefName', 'psReqPaxRef', 'psIsBride', 'psIsGroom', 'psWeddingDate')
-    details = {'refs': refs, 'room_name': room.get('accomProductName', 'Room option'), 'prices': room.get('packages', []),
+    details = {'refs': refs, 'room_name': room.get('accomProductName', 'Room option'),
                'passengers': [{field: passenger[field] for field in fields if field in passenger} for passenger in passengers]}
     db.session.add(BookingJourney(quote_id=quote_id, phase='passengers', details=details))
     try:
@@ -201,21 +202,16 @@ def meal_plan(quote_id):
         return return_to_booking(quote_id)
     plan_name = plan['mealPlanDesc'] or ''
     transition(journey, 'summarising', 'review', {**details, 'summary': view, 'refs': refs, 'plan_name': plan_name,
-                                                 'price_from': quoted_price(details['prices'], plan_name)})
+                                                 'package_total': summary_total(summary)})
     return return_to_booking(quote_id)
 
 
-def quoted_price(packages, plan_name):
-    if not plan_name or not isinstance(plan_name, str):
-        return None
-    name = plan_name.strip().casefold()
-    matching = [item.get('packagePriceZARFrom') for item in packages
-                if str(item.get('packageDesc', '')).strip().casefold() == name]
-    if len(matching) != 1:
+def summary_total(summary):
+    if summary.get('onRequest') not in (False, 0, '0', None):
         return None
     try:
-        amount = Decimal(str(matching[0]))
-        if amount.is_finite() and 0 < amount < 10000000:
+        amount = Decimal(str(summary.get('packagePrice')))
+        if amount.is_finite() and 0 < amount < 10000000 and amount == amount.quantize(Decimal('0.01')):
             return f'{amount:.2f}'
     except InvalidOperation:
         pass
@@ -241,16 +237,37 @@ def confirm(quote_id):
     if journey.phase != 'review':
         return return_to_booking(quote_id)
     details = journey.details
-    if not details.get('price_from'):
+    if not details.get('package_total'):
         abort(400, description='A price for this meal plan is unavailable. Ask Dirk to confirm it.')
     try:
         if request.form.get('accept_terms') != 'yes':
             raise ValueError('Accept the booking terms and confirm that you want Beachcomber to create the booking.')
+        if request.form.get('accepted_amount') != details['package_total']:
+            raise ValueError('Review the current package total before confirming.')
         contact = booking_contact(request.form)
     except ValueError as exc:
         flash(str(exc), 'error')
         return booking_page(quote, 'review', details=details, values=request.form), 400
-    if not transition(journey, 'review', 'creating', details):
+    if not transition(journey, 'review', 'rechecking', details):
+        return return_to_booking(quote_id)
+    try:
+        summary = supplier('/getSummary', details['refs'])
+        if summary.get('quoteRequestObjRef') != details['refs']['quoteRequestObjRef']:
+            raise SupplierError('Beachcomber returned a summary for a different quote.')
+    except SupplierError:
+        transition(journey, 'rechecking', 'review', details)
+        flash('Beachcomber could not recheck the price. Please try again shortly.', 'error')
+        return booking_page(quote, 'review', details=details, values=request.form), 503
+    total = summary_total(summary)
+    if total != details['package_total']:
+        details = {**details, 'package_total': total}
+        transition(journey, 'rechecking', 'review', details)
+        flash('The package price or availability changed. Review the updated details before continuing.', 'error')
+        return booking_page(quote, 'review', details=details, values=request.form), 409
+    if quote_expired(quote):
+        transition(journey, 'rechecking', 'review', details)
+        abort(400, description='This quote expired during the price check. Please search again.')
+    if not transition(journey, 'rechecking', 'creating', details):
         return return_to_booking(quote_id)
     refs = {key: details['refs'][key] for key in ('quoteRequestObjRef', 'accomObjRef', 'mealPlanObjRef')}
     try:
@@ -264,7 +281,10 @@ def confirm(quote_id):
     fields = ('bookingNumber', 'confirmedStatus', 'accConfirmedStatus', 'airConfirmedStatus', 'transferConfirmedStatus',
               'paymentEligible', 'depositAmount', 'totalAmount', 'depositDueDate', 'totalDueDate')
     booking_result = {field: result.get(field) for field in fields}
-    booking_result['paymentEligible'] = booking_result['confirmedStatus'] is True and booking_result['paymentEligible'] is True
+    booking_result['priceChanged'] = (payable_amount(booking_result['totalAmount'])
+                                      and booking_result['totalAmount'] != details['package_total'])
+    booking_result['paymentEligible'] = (booking_result['confirmedStatus'] is True and booking_result['paymentEligible'] is True
+                                         and not booking_result['priceChanged'])
     payer = {field: contact[field] for field in ('firstname', 'surname', 'emailAddress')}
     payer['contactNumber'] = contact['mobilePhone']
     transition(journey, 'creating', 'booked', {'room_name': details['room_name'], 'booking': booking_result,

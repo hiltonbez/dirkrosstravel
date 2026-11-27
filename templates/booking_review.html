@@ -41,18 +41,19 @@
   {% if summary.travellers %}<h3>Travellers</h3><ul>{% for name in summary.travellers %}<li>{{ name }}</li>{% endfor %}</ul>{% endif %}
   {% if summary.flights %}<h3>Flights</h3><ul>{% for flight in summary.flights %}<li>{{ flight.carrier }} {{ flight.flightRefNr }} · {{ flight.fromArpt }} to {{ flight.toArpt }} · {{ flight.depDateShort }} {{ flight.timeDeparture }} to {{ flight.arrDateShort }} {{ flight.timeArrival }}</li>{% endfor %}</ul>{% endif %}
   {% if summary.trfProductDesc %}<p>Transfers <strong>{{ summary.trfProductDesc }}</strong></p>{% endif %}
-  {% if details.price_from %}
-  <p>Quoted package price from <strong>ZAR {{ details.price_from }}</strong>. Beachcomber confirms the amount due after creating the booking. You can review that amount before making an online payment.</p>
+  {% if details.package_total %}
+  <p>Beachcomber package total <strong>ZAR {{ details.package_total }}</strong>. We’ll check this amount again before creating the booking.</p>
   {% if quote.result.get('termsAndConditions') %}<details class="supplier-details"><summary>Beachcomber quote terms</summary><ul>{% for term in quote.result.termsAndConditions %}<li>{{ term|plain }}</li>{% endfor %}</ul></details>{% endif %}
   {% set values = values|default({}) %}
   <form class="stack-form" method="post" action="{{ url_for('booking.confirm', quote_id=quote.id) }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="accepted_amount" value="{{ details.package_total }}">
     <div class="form-row"><label>Contact first name<input name="firstname" autocomplete="given-name" maxlength="80" value="{{ values.get('firstname', '') }}" required></label>
     <label>Contact surname<input name="surname" autocomplete="family-name" maxlength="80" value="{{ values.get('surname', '') }}" required></label></div>
     <div class="form-row"><label>Booking email<input name="emailAddress" type="email" autocomplete="email" maxlength="254" value="{{ values.get('emailAddress', '') }}" required></label>
     <label>Mobile number<input name="mobilePhone" type="tel" autocomplete="tel" maxlength="25" value="{{ values.get('mobilePhone', '') }}" required></label></div>
     <p><a class="text-link" href="https://help.flightcentre.co.za/s/article/booking-terms-and-conditions-za" target="_blank" rel="noopener noreferrer">Flight Centre booking terms</a></p>
-    <label class="check-label"><input type="checkbox" name="accept_terms" value="yes" required> I accept the booking terms and authorise Beachcomber to create this booking at the current supplier price.</label>
+    <label class="check-label"><input type="checkbox" name="accept_terms" value="yes" required> I accept the booking terms and authorise Beachcomber to create this booking for ZAR {{ details.package_total }}.</label>
     <button type="submit" class="button">Create booking</button>
   </form>
   {% else %}
@@ -66,7 +67,9 @@
   <p>Look for the booking email for your travel details and payment deadlines.</p>
   {% if result.depositDueDate is string and result.depositDueDate %}<p>Deposit due {{ result.depositDueDate[:10] }}</p>{% endif %}
   {% if result.totalDueDate is string and result.totalDueDate %}<p>Full payment due {{ result.totalDueDate[:10] }}</p>{% endif %}
-  {% if attempt and attempt.status == 'Successful' %}
+  {% if result.get('priceChanged') %}
+    <h3>The booking amount changed</h3><p>Beachcomber returned ZAR {{ result.totalAmount }} after creating the booking. Contact Dirk with your booking reference to check the difference before paying.</p>
+  {% elif attempt and attempt.status == 'Successful' %}
     <h3>{{ 'Deposit received' if attempt.option == 'deposit' else 'Full payment received' }}</h3><p>Beachcomber verified ZAR {{ attempt.amount }}.</p>
   {% elif attempt and attempt.status == 'Pending' %}
     <h3>Waiting for payment confirmation</h3>

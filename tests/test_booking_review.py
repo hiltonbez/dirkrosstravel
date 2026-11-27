@@ -16,7 +16,7 @@ def app():
                        'SELF_SERVICE_BOOKING': True, 'RATELIMIT_ENABLED': False})
 
 
-@pytest.mark.parametrize('outcome', ['paid', 'retry', 'ineligible', 'unknown'])
+@pytest.mark.parametrize('outcome', ['paid', 'retry', 'ineligible', 'unknown', 'repriced', 'changed_after_booking'])
 def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     departure = date.today() + timedelta(days=60)
     returning = departure + timedelta(days=7)
@@ -31,10 +31,11 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
                                      'airGDS': [flight], 'flight_options': {'current': [flight],
                                      'alternatives': [[{**flight, 'flightRefNr': 'SA190'}, {**flight, 'flightRefNr': 'SA191'}]]}}))
         db.session.commit()
+    supplier_summary = {'quoteRequestObjRef': 'supplier-quote', 'mealPlan': 'Half board', 'flights': [flight],
+                        'passengers': [{'psName': 'Alex', 'psSurname': 'Sample'}], 'packagePrice': 33000.25, 'onRequest': 0}
     post = Mock(side_effect=[{'passengers': [{'psObjRefName': 'internal-passenger', 'psReqPaxRef': '1'}]},
                             {'mealPlans': [{'mealPlanObjRef': 'internal-meal', 'mealPlanDesc': 'Half board'}]},
-                            {'quoteRequestObjRef': 'supplier-quote', 'mealPlan': 'Half board', 'flights': [flight],
-                             'passengers': [{'psName': 'Alex', 'psSurname': 'Sample'}]}])
+                            supplier_summary])
     app.extensions['beachcomber'] = Mock(post=post)
     client = app.test_client()
     path = '/quotes/private-quote'
@@ -58,37 +59,51 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     assert 'Choose a meal plan' in meals.text and 'internal-meal' not in meals.text
     summary = submit('meal-plan', meals, {'plan': '0'})
     assert 'Review your trip' in summary.text and 'Alex Sample' in summary.text and 'MK852' in summary.text
-    assert 'ZAR 32000.00' in summary.text and summary.headers['Cache-Control'] == 'no-store'
+    assert 'ZAR 33000.25' in summary.text and summary.headers['Cache-Control'] == 'no-store'
     assert [call.args[0] for call in post.call_args_list] == ['/getPassengers', '/setPassengers', '/getSummary']
     assert post.call_args_list[1].args[1]['passengers'][0]['psObjRefName'] == 'internal-passenger'
+    assert post.call_args_list[1].args[1]['passengers'][0]['psContactNumber'] == ''
     assert post.call_args.args[1]['mealPlanObjRef'] == 'internal-meal'
 
     post.reset_mock(side_effect=True)
-    eligible = outcome in ('paid', 'retry')
+    eligible = outcome in ('paid', 'retry', 'changed_after_booking')
     actual = {'bookingNumber': 'F123', 'confirmedStatus': eligible, 'paymentEligible': eligible,
               'depositAmount': '6000.00', 'totalAmount': '33000.25'}
-    if outcome == 'unknown':
-        post.side_effect = SupplierError('Supplier confirmation timed out.', 'read_timeout')
-    else:
-        post.return_value = actual
+    if outcome == 'changed_after_booking':
+        actual['totalAmount'] = '34000.25'
+    booking_response = SupplierError('Supplier confirmation timed out.', 'read_timeout') if outcome == 'unknown' else actual
+    recheck = {**supplier_summary, 'packagePrice': 34000.25} if outcome == 'repriced' else supplier_summary
+    post.side_effect = [recheck, booking_response]
     contact = {'firstname': 'Alice', 'surname': 'Contact', 'emailAddress': 'alice@example.test', 'mobilePhone': '+27000000000'}
     assert submit('confirm', summary, contact).status_code == 400
     post.assert_not_called()
-    booked = submit('confirm', summary, {**contact, 'accept_terms': 'yes'})
+    consent = {**contact, 'accept_terms': 'yes', 'accepted_amount': '33000.25'}
+    assert submit('confirm', summary, {**consent, 'accepted_amount': '1.00'}).status_code == 400
+    post.assert_not_called()
+    booked = submit('confirm', summary, consent)
+    if outcome == 'repriced':
+        assert booked.status_code == 409 and 'ZAR 34000.25' in booked.text
+        assert [call.args[0] for call in post.call_args_list] == ['/getSummary']
+        assert submit('confirm', summary, consent).status_code == 400
+        return
     assert booked.status_code == 200
-    submit('confirm', summary, {**contact, 'accept_terms': 'yes'})
-    post.assert_called_once_with('/createBooking', {**contact, 'quoteRequestObjRef': 'supplier-quote',
-                                                    'accomObjRef': 'internal-room', 'mealPlanObjRef': 'internal-meal'})
+    submit('confirm', summary, consent)
+    assert [call.args[0] for call in post.call_args_list] == ['/getSummary', '/createBooking']
+    assert post.call_args.args[1] == {**contact, 'quoteRequestObjRef': 'supplier-quote',
+                                     'accomObjRef': 'internal-room', 'mealPlanObjRef': 'internal-meal'}
     if outcome == 'unknown':
         assert 'Booking status needs checking' in booked.text and 'Pay Online' not in booked.text
         return
     if outcome == 'ineligible':
         assert 'Booking received for review' in booked.text and 'Pay Online' not in booked.text
         return
+    if outcome == 'changed_after_booking':
+        assert 'The booking amount changed' in booked.text and 'Pay Online' not in booked.text
+        return
 
     assert 'Booking confirmed' in booked.text and '33000.25' in booked.text and '6000.00' in booked.text
     assert contact['emailAddress'] not in booked.text
-    post.reset_mock()
+    post.reset_mock(side_effect=True)
     checkout = 'https://secure.peachpayments.com/checkout/test'
     post.return_value = {'bookingNumber': 'F123', 'currency': 'ZAR', 'amount': '6000.00',
                          'redirectUrl': checkout, 'checkoutId': 'checkout-test'}
