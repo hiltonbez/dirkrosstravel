@@ -19,7 +19,7 @@
     {% for index in range(1,5) %}<label data-child-age="{{ index }}">Child {{ index }} age<input name="childAge{{ index }}" type="number" min="2" max="17" value="{{ values.get('childAge' ~ index, '') }}"></label>{% endfor %}
     {% for index in range(1,3) %}<label data-infant-dob="{{ index }}">Infant {{ index }} birth date<input name="infantDOB{{ index }}" type="date" value="{{ values.get('infantDOB' ~ index, '') }}"></label>{% endfor %}
   </div>
-  <details class="quote-options"><summary>Airline preferences & special offers</summary><div class="form-row">
+  <details class="quote-options"{% if values.get('flightAdvanced', 'All Airlines') != 'All Airlines' or values.get('flightCabin', 'Cheapest') != 'Cheapest' or values.get('honeymoonRates') or values.get('weddingRates') or values.get('repeaterRates') %} open{% endif %}><summary>Airline preferences & special offers</summary><div class="form-row">
     <label>Airline<select name="flightAdvanced">{% for value, label in [('All Airlines','All Airlines'),('MK Only','Air Mauritius Only'),('SAA Only','SAA Only')] %}<option value="{{ value }}" {% if values.get('flightAdvanced') == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
     <label>Cabin<select name="flightCabin">{% for option in ('Cheapest','Economy','Business') %}<option {% if values.get('flightCabin') == option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>
     <label>Wedding date<input type="date" name="weddingDate" value="{{ values.get('weddingDate', '') }}"></label>

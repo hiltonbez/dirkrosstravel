@@ -2,6 +2,8 @@ import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 from xml.etree.ElementTree import Element, SubElement, tostring
 
 from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
@@ -260,7 +262,10 @@ def quote_owner():
 @public.post('/quote')
 @limiter.limit('6 per minute; 30 per hour')
 def search_quote():
-    data = request.form.to_dict()
+    return create_quote(request.form.to_dict())
+
+
+def create_quote(data, previous=None):
     resort = db.session.execute(db.select(Resort).where(Resort.code == data.get('hotelCode'), Resort.published.is_(True))).scalar_one_or_none()
     try:
         if not resort:
@@ -275,13 +280,52 @@ def search_quote():
         result = (client.public_quote(data) if current_app.config['SELF_SERVICE_BOOKING']
                   else client.quote(data, include_flight_options=True))
     except SupplierError as exc:
+        if previous is not None:
+            flash('Beachcomber could not recheck this price. You can change the search or try again shortly.', 'error')
+            endpoint = 'public.quote_edit' if quote_expired(previous) else 'public.quote_result'
+            return redirect(url_for(endpoint, quote_id=previous.id), code=303)
         return render_template('quote_unavailable.html', message=str(exc), search=data, resort=resort), 503
+    if previous is not None:
+        result = {**result, 'recheck': comparable_quote_price(previous.result, result)}
     timestamp = datetime.now(timezone.utc)
     item = Quote(id=str(uuid.uuid4()), owner=quote_owner(), request={key: value for key, value in data.items() if key != 'csrf_token'},
                  result=result, expires=timestamp + timedelta(hours=1))
     db.session.add(item)
     db.session.commit()
     return redirect(url_for('public.quote_result', quote_id=item.id))
+
+
+def comparable_quote_price(original, refreshed):
+    def totals(result):
+        options = {}
+        for room in result.get('roomOptions', []):
+            room_name = ' '.join(str(room.get('accomProductName') or '').casefold().split())
+            status = str(room.get('roomStatus') or '').casefold()
+            if not room_name or any(word in status for word in ('unavailable', 'sold out', 'closed', 'not available')):
+                continue
+            for package in room.get('packages', []):
+                meal = ' '.join(str(package.get('packageDesc') or '').casefold().split())
+                key = room_name, meal
+                if not meal:
+                    continue
+                try:
+                    amount = Decimal(str(package.get('packagePriceZARFrom')))
+                except InvalidOperation:
+                    continue
+                if not amount.is_finite() or not 0 < amount < 100000000:
+                    continue
+                options[key] = None if key in options else (amount, room['accomProductName'], package['packageDesc'])
+        return options
+
+    old, new = totals(original), totals(refreshed)
+    matched = [key for key in old.keys() & new.keys() if old[key] is not None and new[key] is not None]
+    if not matched:
+        return {}
+    key = min(matched, key=lambda item: (new[item][0], item))
+    before = old[key][0]
+    after, room, meal = new[key]
+    change = 'unchanged' if after == before else 'increased' if after > before else 'decreased'
+    return dict(before=f'{before:,.2f}', after=f'{after:,.2f}', room=room, meal=meal, change=change)
 
 
 def owned_quote(quote_id, *, allow_expired=False):
@@ -301,7 +345,22 @@ def quote_expired(item):
 @public.get('/quotes/<quote_id>')
 def quote_result(quote_id):
     quote = owned_quote(quote_id)
-    return render_template('quote.html', quote=quote, result=quote.result)
+    checked = quote.created if quote.created.tzinfo else quote.created.replace(tzinfo=timezone.utc)
+    checked = checked.astimezone(ZoneInfo('Africa/Johannesburg'))
+    return render_template('quote.html', quote=quote, result=quote.result, checked=checked)
+
+
+@public.get('/quotes/<quote_id>/edit')
+def quote_edit(quote_id):
+    quote = owned_quote(quote_id, allow_expired=True)
+    return render_template('search.html', resorts=db.session.scalars(resorts_query()).all(), cities=CITIES, values=quote.request)
+
+
+@public.post('/quotes/<quote_id>/recheck')
+@limiter.limit('3 per minute; 15 per hour')
+def quote_recheck(quote_id):
+    quote = owned_quote(quote_id, allow_expired=True)
+    return create_quote(quote.request, previous=quote)
 
 
 @public.route('/contact', methods=['GET', 'POST'])

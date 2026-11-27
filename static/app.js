@@ -35,6 +35,8 @@ document.addEventListener('DOMContentLoaded', () => {
       day.setUTCDate(day.getUTCDate() + 1);
       returning.min = day.toISOString().slice(0, 10);
     });
+  });
+  document.querySelectorAll('[data-quote-form], [data-recheck-form]').forEach(form => {
     form.addEventListener('submit', () => {
       const button = form.querySelector('[type=submit]');
       button.disabled = true;

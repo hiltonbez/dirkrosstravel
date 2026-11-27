@@ -259,6 +259,43 @@ def test_quote_ownership_and_expiry(app, client):
     assert client.get(location).status_code == 400
 
 
+def test_change_search_and_recheck_preserve_the_original_quote(app, client):
+    def room(name, total):
+        return {'accomProductName': name, 'roomStatus': 'Currently Available',
+                'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': total}]}
+
+    supplier = app.extensions['beachcomber']
+    supplier.quote = Mock(side_effect=[{'quoteRef': 'ORIGINAL', 'roomOptions': [room('Superior Room', 35000)]},
+                                       {'quoteRef': 'UPDATED', 'roomOptions': [room('New Room', 30000), room('Superior Room', 36250)]}])
+    trip = {**valid_search(), 'departureCity': 'DURBAN', 'flightCabin': 'Business'}
+    location = client.post('/quote', data={**trip, 'csrf_token': csrf(client, '/quote-search')}).location
+    original = client.get(location)
+    assert 'Change search' in original.text and 'Flights requested from Durban' in original.text
+    edit = client.get(location + '/edit')
+    assert 'value="DURBAN" selected' in edit.text and '<option selected>Business</option>' in edit.text
+    assert trip['dateDeparture'] in edit.text
+    assert app.test_client().get(location + '/edit').status_code == 404
+    assert client.post(location + '/recheck').status_code == 400
+    refreshed = client.post(location + '/recheck', data={'csrf_token': csrf(client, location), 'hotelCode': 'VIC'},
+                            follow_redirects=True)
+    assert refreshed.status_code == 200 and refreshed.request.path != location
+    assert 'Package total increased' in refreshed.text and 'R 36,250.00' in refreshed.text and 'R 35,000.00' in refreshed.text
+    assert supplier.quote.call_args.args == (trip,)
+    assert 'Package total increased' not in client.get(location).text
+    with app.app_context():
+        assert {item.result['quoteRef'] for item in db.session.scalars(db.select(Quote))} == {'ORIGINAL', 'UPDATED'}
+
+
+def test_failed_recheck_returns_existing_quote(app, client):
+    supplier = app.extensions['beachcomber']
+    supplier.quote = Mock(side_effect=[{'quoteRef': 'SAVED', 'roomOptions': []}, SupplierError('Unavailable')])
+    location = client.post('/quote', data={**valid_search(), 'csrf_token': csrf(client, '/quote-search')}).location
+    response = client.post(location + '/recheck', data={'csrf_token': csrf(client, location)}, follow_redirects=True)
+    assert response.request.path == location and 'could not recheck this price' in response.text
+    with app.app_context():
+        assert db.session.scalar(db.select(db.func.count()).select_from(Quote)) == 1
+
+
 def test_hidden_resort_hides_its_packages(app, client):
     with app.app_context():
         db.session.get(Resort, 1).published = False
