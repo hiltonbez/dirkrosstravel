@@ -24,6 +24,27 @@
 .package-card-actions{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
 .package-planning>a{align-items:flex-start}
 .package-planning>a>svg{flex-shrink:0}
+.quote-form [hidden]{display:none!important}
+.quote-form fieldset{min-width:0;border:0;margin:0;padding:0}
+.quote-form legend{font-weight:700;padding:0;margin-bottom:8px}
+.quote-trip-type{display:flex;flex-wrap:wrap;gap:8px 14px}
+.quote-trip-type label{display:flex;align-items:center;flex-direction:row;min-height:44px;border:1px solid var(--line);border-radius:4px;padding:6px 12px;gap:8px;cursor:pointer}
+.quote-trip-type label:has(:checked){border-color:var(--red);background:#fff5f6}
+.quote-trip-type input{width:auto;min-height:0;accent-color:var(--red)}
+.quote-form .quote-main{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr);align-items:start;margin-top:18px}
+.quote-date-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quote-date-fields input{width:100%;min-width:0}
+.quote-date-hint{display:flex;align-items:center;flex-wrap:wrap;gap:0 14px;color:var(--muted)}
+.quote-date-hint .text-button{min-height:44px;font-weight:600}
+.quote-date-hint .text-button:disabled{color:var(--muted);text-decoration:none;cursor:default}
+.quote-form .quote-party{margin-top:15px}
+.quote-party .quote-travellers{margin-top:0}
+.quote-party .quote-travellers small{display:block;font-size:11px;color:var(--muted)}
+.quote-wedding-date{margin-top:12px;max-width:230px}
+.quote-form .quote-submit{margin-top:18px}
+@media(min-width:801px) and (max-width:1100px){.main-nav{justify-content:flex-end;flex-wrap:wrap;row-gap:6px}}
+@media(max-width:850px){.quote-form .quote-main{grid-template-columns:repeat(2,minmax(0,1fr))}.quote-dates{grid-column:1/-1}}
+@media(max-width:520px){.quote-form .quote-main>label{grid-column:1/-1}.quote-form .quote-submit{width:100%}}
 @media(max-width:900px){.home-review-grid{gap:22px}.home-advisor{align-items:flex-start}.home-advisor img{width:90px;height:120px}}
 @media(max-width:700px){.home-review-grid,.enquiry-steps{grid-template-columns:1fr;gap:24px}.home-advisor{gap:18px}.home-advisor h2{font-size:24px}.home-advisor p{font-size:14px}.enquiry-next h2{font-size:26px}}
 @media(max-width:800px) and (min-width:521px){.site-footer .footer-grid>div:last-child{flex-direction:column;align-items:flex-start;gap:12px}}

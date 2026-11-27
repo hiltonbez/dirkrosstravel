@@ -21,7 +21,8 @@
     <a href="{{ url_for('public.packages') }}">Packages</a><a href="{{ url_for('public.resort_finder') }}">Find My Resort</a>
     <a href="{{ url_for('public.compare') }}">Compare</a><a href="{{ url_for('public.guides') }}">Mauritius Guide</a>
     {% if published_about %}<a href="{{ url_for('public.page', slug='about') }}">About Dirk</a>{% endif %}
-    <a class="button button-small" href="{{ url_for('public.contact') }}">Get My Quote <i data-lucide="arrow-right"></i></a>
+    <a href="{{ url_for('public.contact') }}">Ask Dirk</a>
+    <a class="button button-small" href="{{ url_for('public.quote_search') }}">Check Live Prices <i data-lucide="arrow-right" aria-hidden="true"></i></a>
   </nav>
 </div></header>
 <div class="container flashes" role="status">{% for category, message in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>

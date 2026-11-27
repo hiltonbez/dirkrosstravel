@@ -27,14 +27,33 @@ document.addEventListener('DOMContentLoaded', () => {
     children.addEventListener('input', updateAges);
     infants.addEventListener('input', updateAges);
     updateAges();
+    const flightOptions = form.querySelectorAll('[name="includeAir"]');
+    const updateFlights = () => {
+      const included = form.querySelector('[name="includeAir"]:checked')?.value === 'on';
+      form.querySelectorAll('[data-flights-only]').forEach(element => { element.hidden = !included; });
+    };
+    flightOptions.forEach(option => option.addEventListener('change', updateFlights));
+    updateFlights();
     const departure = form.querySelector('[name=dateDeparture]');
     const returning = form.querySelector('[name=dateReturn]');
-    departure.addEventListener('change', () => {
-      if (!departure.value) return;
+    const week = form.querySelector('[data-seven-nights]');
+    const defaultReturnMin = returning.min;
+    const dateAfterDeparture = nights => {
       const day = new Date(departure.value + 'T12:00:00Z');
-      day.setUTCDate(day.getUTCDate() + 1);
-      returning.min = day.toISOString().slice(0, 10);
+      day.setUTCDate(day.getUTCDate() + nights);
+      return day.toISOString().slice(0, 10);
+    };
+    const updateReturnDate = () => {
+      const hasDeparture = Boolean(departure.value) && departure.validity.valid;
+      returning.min = hasDeparture ? dateAfterDeparture(1) : defaultReturnMin;
+      week.disabled = !hasDeparture;
+    };
+    departure.addEventListener('change', updateReturnDate);
+    week.hidden = false;
+    week.addEventListener('click', () => {
+      if (!week.disabled) returning.value = dateAfterDeparture(7);
     });
+    updateReturnDate();
   });
   document.querySelectorAll('[data-quote-form], [data-recheck-form]').forEach(form => {
     form.addEventListener('submit', () => {
