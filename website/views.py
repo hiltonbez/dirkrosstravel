@@ -283,12 +283,13 @@ def create_quote(data, previous=None):
         client = current_app.extensions['beachcomber']
         result = (client.public_quote(data) if current_app.config['SELF_SERVICE_BOOKING']
                   else client.quote(data, include_flight_options=True))
-    except SupplierError as exc:
+    except SupplierError:
         if previous is not None:
             flash('Beachcomber could not recheck this price. You can change the search or try again shortly.', 'error')
             endpoint = 'public.quote_edit' if quote_expired(previous) else 'public.quote_result'
             return redirect(url_for(endpoint, quote_id=previous.id), code=303)
-        return render_template('quote_unavailable.html', message=str(exc), search=data, resort=resort), 503
+        return render_template('quote_unavailable.html', values=data, resort=resort, cities=CITIES,
+                               resorts=db.session.execute(resorts_query()).scalars().all()), 503
     if previous is not None:
         result = {**result, 'recheck': comparable_quote_price(previous.result, result)}
     timestamp = datetime.now(timezone.utc)

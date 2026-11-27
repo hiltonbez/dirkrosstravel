@@ -266,13 +266,29 @@ def test_supplier_transport_error_and_bad_json():
         BeachcomberClient('KEY', transport=transport).post('/getRates')
 
 
-def test_unconfigured_quote_has_enquiry_fallback(client):
-    data = valid_search()
+def test_supplier_error_preserves_search_for_retry_and_enquiry(app, client):
+    supplier = app.extensions['beachcomber']
+    supplier.quote = Mock(side_effect=[SupplierError('Internal supplier detail'), {'quoteRef': 'RETRY', 'roomOptions': []}])
+    dob = (datetime.now().date() - timedelta(days=90)).isoformat()
+    data = {**valid_search(), 'includeAir': 'off', 'departureCity': 'DURBAN',
+            'nbrChildren': '1', 'childAge1': '8', 'nbrInfants': '1', 'infantDOB1': dob}
     data['csrf_token'] = csrf(client, '/quote-search')
     response = client.post('/quote', data=data)
     assert response.status_code == 503
+    assert response.headers['Cache-Control'] == 'no-store'
+    assert 'Internal supplier detail' not in response.text
+    assert 'Retry or change your search' in response.text
+    assert 'value="off" checked' in response.text
+    assert 'value="DURBAN" selected' in response.text
+    assert 'name="childAge1" type="number" min="2" max="17" value="8"' in response.text
+    assert f'name="infantDOB1" type="date" value="{dob}"' in response.text
     assert 'Let Dirk arrange your quote' in response.text
-    assert 'name="message"' in response.text
+    message = re.search(r'<textarea[^>]*name="message"[^>]*>(.*?)</textarea>', response.text, re.S).group(1)
+    assert 'Resort only' in message and '1 child, 1 infant' in message
+    assert dob not in message and 'Durban' not in message
+    retry = client.post('/quote', data=data, follow_redirects=True)
+    assert retry.status_code == 200 and retry.request.path.startswith('/quotes/')
+    assert supplier.quote.call_count == 2
 
 
 def test_quote_ownership_and_expiry(app, client):

@@ -1,1 +1,24 @@
-{% extends 'base.html' %}{% from 'macros.html' import enquiry_form %}{% block title %}Your Holiday Enquiry{% endblock %}{% block content %}<section class="container section narrow"><p class="eyebrow">{{ resort.name }}</p><h1>Let Dirk arrange your quote</h1><p class="flash">{{ message }}</p><p>{{ search.dateDeparture }} to {{ search.dateReturn }} · {{ search.nbrAdults }} adults · {{ search.nbrChildren }} children</p>{{ enquiry_form({'resort':resort.name, 'message':'Please quote for ' ~ resort.name ~ ', travelling ' ~ search.dateDeparture ~ ' to ' ~ search.dateReturn ~ ', from ' ~ search.departureCity ~ '. Adults: ' ~ search.nbrAdults ~ ', children: ' ~ search.nbrChildren ~ ', infants: ' ~ search.nbrInfants ~ '.'}) }}</section>{% endblock %}
+{% extends 'base.html' %}
+{% from 'macros.html' import enquiry_form %}
+{% block title %}Live Price Unavailable{% endblock %}
+{% block content %}
+{% set trip_type = 'Flights and resort from ' ~ values.get('departureCity', '')|title if values.get('includeAir') in ('on', 'true', true) else 'Resort only' %}
+{% set adults = values.get('nbrAdults', '2')|int %}
+{% set children = values.get('nbrChildren', '0')|int %}
+{% set infants = values.get('nbrInfants', '0')|int %}
+{% set traveller_counts = adults ~ (' adult' if adults == 1 else ' adults') ~ ', ' ~ children ~ (' child' if children == 1 else ' children') ~ ', ' ~ infants ~ (' infant' if infants == 1 else ' infants') %}
+<section class="container page-heading">
+  <p class="eyebrow">{{ resort.name }}</p>
+  <h1>We couldn’t check a live price</h1>
+  <p>Try your search again or ask Dirk to check the price and availability for you.</p>
+  <p>{{ values.dateDeparture }} to {{ values.dateReturn }} · {{ trip_type }} · {{ traveller_counts }}</p>
+  <details class="quote-options">
+    <summary>Retry or change your search</summary>
+    {% include 'quote_form.html' %}
+  </details>
+</section>
+<section class="container section narrow">
+  <h2>Let Dirk arrange your quote</h2>
+  {{ enquiry_form({'resort': resort.name, 'message': 'Please quote for ' ~ resort.name ~ ', travelling ' ~ values.dateDeparture ~ ' to ' ~ values.dateReturn ~ '. ' ~ trip_type ~ '. ' ~ traveller_counts ~ '.'}) }}
+</section>
+{% endblock %}
