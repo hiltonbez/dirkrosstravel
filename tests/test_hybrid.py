@@ -117,6 +117,30 @@ def test_finder_enquiry_handoff_private_and_persisted(hybrid):
         assert 'planning_brief' not in session
 
 
+def test_finder_quote_handoff_prefills_trip_in_the_same_session(hybrid):
+    client = hybrid.test_client()
+    start = date.today() + timedelta(days=25)
+    data = form()
+    for key, value in dict(travel_date=start.isoformat(), nights='9', departure='Cape Town', adults='3', infants='1').items():
+        data[key] = value
+    data['csrf_token'] = token(client, '/resort-finder')
+    results = client.post('/resort-finder', data=data, follow_redirects=True)
+    resort = re.search(r'href="/quote-search\?resort=([A-Z]+)&amp;from_finder=1"', results.text).group(1)
+    path = f'/quote-search?resort={resort}&from_finder=1'
+    quote = client.get(path)
+    assert quote.headers['Cache-Control'] == 'no-store'
+    assert f'<option value="{resort}" selected>' in quote.text
+    assert 'value="CAPE TOWN" selected' in quote.text
+    assert f'value="{start.isoformat()}"' in quote.text
+    assert f'value="{(start + timedelta(days=9)).isoformat()}"' in quote.text
+    assert 'name="nbrAdults" min="1" max="6" value="3"' in quote.text
+    assert 'name="nbrChildren" min="0" max="4" value="2"' in quote.text
+    assert 'name="nbrInfants" min="0" max="2" value="1"' in quote.text
+    assert '80000' not in quote.text
+    assert start.isoformat() not in hybrid.test_client().get(path).text
+    assert start.isoformat() not in client.get('/quote-search').text
+
+
 @pytest.mark.parametrize('key,value', [('traveller', 'invalid'), ('budget', '-1'), ('adults', '7'),
                                      ('nights', '0'), ('departure', 'Unknown'), ('travel_date', '2020-01-01'),
                                      ('budget_basis', 'random'), ('priorities', ['family', 'beach', 'spa', 'golf'])])

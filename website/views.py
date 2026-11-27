@@ -1,7 +1,7 @@
 import re
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 from xml.etree.ElementTree import Element, SubElement, tostring
@@ -50,11 +50,22 @@ def quote_search():
     resort_code = request.args.get('resort')
     values = {'includeAir': '' if request.args.get('flights') == 'no' else 'on'}
     departure = request.args.get('departure', '').strip().upper()
+    finder_brief = session.get('planning_brief') if request.args.get('from_finder') == '1' else None
+    if finder_brief:
+        values.update(nbrAdults=finder_brief['adults'], nbrChildren=finder_brief['children'],
+                      nbrInfants=finder_brief['infants'])
+        departure = finder_brief['departure'].upper()
+        if finder_brief['travel_date']:
+            start = date.fromisoformat(finder_brief['travel_date'])
+            stay = timedelta(days=finder_brief['nights'])
+            if start <= date.max - stay:
+                values.update(dateDeparture=start.isoformat(), dateReturn=(start + stay).isoformat())
     if departure in CITIES:
         values['departureCity'] = departure
     if any(resort.code == resort_code for resort in resorts):
         values['hotelCode'] = resort_code
-    return render_template('search.html', resorts=resorts, cities=CITIES, values=values)
+    return render_template('search.html', resorts=resorts, cities=CITIES, values=values,
+                           from_finder=bool(finder_brief), confirm_departure=bool(finder_brief and departure not in CITIES))
 
 
 @public.get('/previews/home-start-options')

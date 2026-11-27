@@ -1,1 +1,14 @@
-{% extends 'base.html' %}{% block title %}Search Holidays{% endblock %}{% block content %}<section class="container page-heading"><h1>Find your holiday</h1><p>Choose your dates and travellers.</p>{% include 'quote_form.html' %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Search Holidays{% endblock %}
+{% block content %}
+<section class="container page-heading">
+  <h1>Find your holiday</h1>
+  {% if from_finder %}
+  <p>Review the details from your shortlist. Add any missing dates and each child’s age or infant’s birth date before checking prices.</p>
+  {% if confirm_departure %}<p>Select a supported departure city for flights. Johannesburg is shown by default. You can also choose Resort only.</p>{% endif %}
+  {% else %}
+  <p>Choose your dates and travellers.</p>
+  {% endif %}
+  {% include 'quote_form.html' %}
+</section>
+{% endblock %}
