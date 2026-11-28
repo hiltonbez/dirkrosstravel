@@ -4,6 +4,11 @@ from .models import Page, Resort, Setting, db
 BASE = 'https://www.beachcomber.co.za/hotels/mauritius/'
 FLIGHTS_GUIDE_SLUG = 'mauritius-packages-with-flights'
 FAMILY_GUIDE_SLUG = 'family-rooms'
+VICTORIA_MAURICIA_GUIDE_SLUG = 'victoria-vs-mauricia-beachcomber'
+GUIDE_INITIALIZERS = {
+    FLIGHTS_GUIDE_SLUG: 'flights_guide_initialized',
+    VICTORIA_MAURICIA_GUIDE_SLUG: 'victoria_mauricia_guide_initialized',
+}
 FAMILY_RESORT_NOTES = {
     'VIC': 'Look at Victoria for sea-facing family accommodation and a teens club. Compare the two-bedroom apartment with a shared room for your party.',
     'MAU': 'Choose Mauricia if you want to walk into Grand Baie. Look at the family apartments for separate bedrooms and the baby care area if you are travelling with an infant.',
@@ -58,15 +63,36 @@ Choose **Resort only** to price the accommodation without flights. Use your reso
 ## If Beachcomber does not return flights
 
 Try another departure city you can realistically reach or shift your dates. Keep the same traveller details in both searches so the totals are comparable. When travelling with children or infants, use their ages at departure. Contact Dirk if the dates are fixed or you need help checking a connection.'''),
+    (VICTORIA_MAURICIA_GUIDE_SLUG, 'Victoria vs Mauricia Beachcomber',
+     'Compare Grand Baie and Pointe aux Piments, family rooms, teen facilities and the total package price.', 'resort-vic.jpg',
+     '''Start with **Victoria** if your family wants to spend most of the holiday at the resort and a teen programme matters. Start with **Mauricia** if you want to walk into Grand Baie for shops and restaurants during your stay.
+
+## Where will you spend your days?
+
+Victoria is in Pointe aux Piments on the northwest coast. If you plan to spend evenings or several afternoons in Grand Baie, include transport in your budget. Mauricia is within walking distance of Grand Baie’s shops and restaurants. If you plan to dine in town, price half board alongside all-inclusive so you can see whether the upgrade suits your plans.
+
+## Which room and facilities suit your family?
+
+Both resorts list two-bedroom family apartments, kids’ clubs and baby care facilities. Ask which apartment category your quote includes and confirm bed arrangements and occupancy for everyone travelling. Victoria also lists a club for teens aged 12 to 17. Victoria for 2 is a separate adults-only area, so check which room and area you are booking.
+
+## How to compare your quotes in rand
+
+Use the same departure airport, seven-night window and traveller details for both searches. Compare apartment with apartment where available. Check the return flights, transfer type and named meal plan, then compare the total for the whole family. If one quote includes a different room or flight itinerary, review that difference before relying on the price gap.
+
+## Resort details from Beachcomber
+
+[Victoria resort and family facilities](https://www.beachcomber-hotels.com/en/hotel/victoria-beachcomber) · [Mauricia resort and family facilities](https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber)'''),
 ]
 
 
 def setup_hybrid():
     if db.session.get(Setting, 'hybrid_content_initialized'):
-        if not db.session.get(Setting, 'flights_guide_initialized'):
-            add_missing_guide(next(guide for guide in GUIDES if guide[0] == FLIGHTS_GUIDE_SLUG))
-            db.session.add(Setting(key='flights_guide_initialized', value='yes'))
-            db.session.commit()
+        for guide in GUIDES:
+            marker = GUIDE_INITIALIZERS.get(guide[0])
+            if marker and not db.session.get(Setting, marker):
+                add_missing_guide(guide)
+                db.session.add(Setting(key=marker, value='yes'))
+        db.session.commit()
         return
     for resort in db.session.execute(db.select(Resort)).scalars():
         if resort.code in FACTS and not resort.planning_source and not resort.planning_tags:
@@ -78,7 +104,7 @@ def setup_hybrid():
     for guide in GUIDES:
         add_missing_guide(guide)
     db.session.add(Setting(key='hybrid_content_initialized', value='yes'))
-    db.session.add(Setting(key='flights_guide_initialized', value='yes'))
+    db.session.add_all(Setting(key=marker, value='yes') for marker in GUIDE_INITIALIZERS.values())
     db.session.commit()
 
 

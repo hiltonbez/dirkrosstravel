@@ -14,7 +14,7 @@ from .featured_offers import featured_offers
 from .holiday_collections import COLLECTIONS
 from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
-from .hybrid_content import FAMILY_GUIDE_SLUG, FAMILY_RESORT_NOTES, FLIGHTS_GUIDE_SLUG, GUIDES
+from .hybrid_content import FAMILY_GUIDE_SLUG, FAMILY_RESORT_NOTES, FLIGHTS_GUIDE_SLUG, GUIDES, VICTORIA_MAURICIA_GUIDE_SLUG
 from .seo import canonical_url
 from .sales_metrics import count_quote_search
 
@@ -143,7 +143,13 @@ def guide_detail(slug):
         resorts = db.session.scalars(resorts_query().where(Resort.code.in_(FAMILY_RESORT_NOTES))).all()
         by_code = {resort.code: resort for resort in resorts}
         family_resorts = [(by_code[code], note) for code, note in FAMILY_RESORT_NOTES.items() if code in by_code]
-    return render_template('guide.html', page=page, guides=[g for g in guide_items() if g['page'].id != page.id][:3],
+    linked_guides = [g for g in guide_items() if g['page'].id != page.id]
+    comparison_resorts = []
+    if slug == VICTORIA_MAURICIA_GUIDE_SLUG:
+        comparison_resorts = db.session.scalars(resorts_query().where(Resort.code.in_(('VIC', 'MAU')))).all()
+    if slug == FAMILY_GUIDE_SLUG:
+        linked_guides.sort(key=lambda guide: guide['slug'] != VICTORIA_MAURICIA_GUIDE_SLUG)
+    return render_template('guide.html', page=page, guides=linked_guides[:3], comparison_resorts=comparison_resorts,
                            departure_options=CITIES if slug == FLIGHTS_GUIDE_SLUG else (),
                            family_guide=slug == FAMILY_GUIDE_SLUG, family_resorts=family_resorts,
                            package_collections=[(key, item) for key, item in COLLECTIONS.items() if item['guide'] == slug])

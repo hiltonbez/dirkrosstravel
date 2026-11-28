@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}{{ 'Mauritius Family Holiday Packages from South Africa' if family_guide else page.title }}{% endblock %}
-{% block description %}{% if family_guide %}Compare Beachcomber resorts for a Mauritius family holiday. Check family rooms, school holiday options and live package prices in rand from South Africa.{% elif departure_options %}Compare Mauritius packages with flights from South Africa. Choose your departure city, check prices in rand and compare flights, rooms, meal plans and transfers.{% else %}{{ page.title }}: practical questions and useful comparisons for South African travellers planning a Beachcomber Mauritius holiday.{% endif %}{% endblock %}
+{% block description %}{% if family_guide %}Compare Beachcomber resorts for a Mauritius family holiday. Check family rooms, school holiday options and live package prices in rand from South Africa.{% elif departure_options %}Compare Mauritius packages with flights from South Africa. Choose your departure city, check prices in rand and compare flights, rooms, meal plans and transfers.{% elif comparison_resorts %}Compare Victoria and Mauricia Beachcomber for a family holiday, including Grand Baie access, rooms, kids’ clubs, teen facilities and package prices.{% else %}{{ page.title }}: practical questions and useful comparisons for South African travellers planning a Beachcomber Mauritius holiday.{% endif %}{% endblock %}
 {% block content %}
 <section class="container section guide-article">
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('public.home') }}">Home</a><i data-lucide="chevron-right"></i><a href="{{ url_for('public.guides') }}">Mauritius guide</a></nav>
@@ -16,6 +16,15 @@
   <div class="planning-actions">
     {% for city in departure_options %}<a class="button secondary" href="{{ url_for('public.quote_search', departure=city|lower) }}" aria-label="Check packages with flights from {{ city|title }}">{{ 'Gqeberha (Port Elizabeth)' if city == 'PORT ELIZABETH' else city|title }}</a>{% endfor %}
     <a class="text-link" href="{{ url_for('public.quote_search', flights='no') }}">Check resort-only prices</a>
+  </div>
+</section>
+{% endif %}
+{% if comparison_resorts %}
+<section aria-labelledby="comparison-price-heading">
+  <h2 id="comparison-price-heading">Compare Resorts and Check Prices</h2>
+  <div class="planning-actions">
+    {% if comparison_resorts|length == 2 %}<a class="button" href="{{ url_for('public.compare', resort=['VIC', 'MAU']) }}">Compare Side by Side</a>{% endif %}
+    {% for resort in comparison_resorts %}<a class="text-link" href="{{ url_for('public.quote_search', resort=resort.code) }}">Check {{ resort.name }} Prices</a>{% endfor %}
   </div>
 </section>
 {% endif %}

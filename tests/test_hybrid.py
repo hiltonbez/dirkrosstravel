@@ -153,6 +153,25 @@ def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hy
         assert 'total for 2 adults' not in client.get('/packages').text
 
 
+def test_victoria_mauricia_guide_publishes_on_existing_site(hybrid):
+    client = hybrid.test_client()
+    path = '/guides/victoria-vs-mauricia-beachcomber'
+    with hybrid.app_context():
+        guide = db.session.scalar(db.select(Page).where(Page.slug == 'guide-victoria-vs-mauricia-beachcomber'))
+        db.session.delete(guide)
+        db.session.delete(db.session.get(Setting, 'victoria_mauricia_guide_initialized'))
+        db.session.commit()
+        setup_hybrid()
+        setup_hybrid()
+    response = client.get(path)
+    assert response.status_code == 200
+    assert 'href="/compare?resort=VIC&amp;resort=MAU"' in response.text
+    for code in ('VIC', 'MAU'):
+        assert f'href="/quote-search?resort={code}"' in response.text
+    assert path in client.get('/sitemap.xml').text
+    assert f'href="{path}"' in client.get('/guides/family-rooms').text
+
+
 def test_seasonal_specials_link_to_available_search_dates(hybrid):
     client = hybrid.test_client()
     path = '/packages/seasonal-specials'
