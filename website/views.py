@@ -214,7 +214,12 @@ def packages():
     category = request.args.get('category', '')
     search = request.args.get('q', '').strip()[:100]
     if category:
-        query = query.where(Package.category == category)
+        if category == 'All-Inclusive':
+            from .hybrid_content import FACTS
+            eligible = [code for code, (_, tags, _) in FACTS.items() if 'all-inclusive' in tags.split(',')]
+            query = query.where(db.or_(Package.category == category, Resort.code.in_(eligible)))
+        else:
+            query = query.where(Package.category == category)
     if search:
         query = query.where(Package.title.ilike('%' + search.replace('%', '').replace('_', '') + '%'))
     items = db.session.execute(query.order_by(Package.featured.desc(), Package.id)).scalars().all()

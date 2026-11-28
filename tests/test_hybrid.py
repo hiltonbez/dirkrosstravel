@@ -67,6 +67,14 @@ def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     assert 'href="/quote-search?flights=no"' in packages
     assert 'href="/quote-search?resort=VIC"' in packages
     assert 'href="/guides/mauritius-packages-with-flights"' in packages
+    assert 'href="/packages?category=Family"' in packages
+    assert 'href="/packages?category=All-Inclusive"' in packages
+    inclusive = client.get('/packages?category=All-Inclusive').text
+    assert 'href="/packages?category=All-Inclusive" aria-current="page"' in inclusive
+    for code in ('MAU', 'VIC', 'CAN', 'SHA'):
+        assert f'href="/quote-search?resort={code}"' in inclusive
+    assert 'href="/quote-search?resort=TAB"' not in inclusive
+    assert 'Check all-inclusive meal plans for your dates' in inclusive
     assert client.get('/guides/package-prices').status_code == 200
     assert '<option value="VIC" selected>' in client.get('/quote-search?resort=VIC').text
     assert 'name="includeAir" value="on" checked' in client.get('/quote-search?resort=VIC').text
