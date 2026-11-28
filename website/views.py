@@ -11,6 +11,7 @@ from flask import Blueprint, Response, abort, current_app, flash, jsonify, redir
 from . import limiter
 from .beachcomber import CITIES, SupplierError, build_quote_payload
 from .featured_offers import featured_offers
+from .holiday_collections import COLLECTIONS
 from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
 from .hybrid_content import FAMILY_GUIDE_SLUG, FAMILY_RESORT_NOTES, FLIGHTS_GUIDE_SLUG, GUIDES
@@ -144,7 +145,8 @@ def guide_detail(slug):
         family_resorts = [(by_code[code], note) for code, note in FAMILY_RESORT_NOTES.items() if code in by_code]
     return render_template('guide.html', page=page, guides=[g for g in guide_items() if g['page'].id != page.id][:3],
                            departure_options=CITIES if slug == FLIGHTS_GUIDE_SLUG else (),
-                           family_guide=slug == FAMILY_GUIDE_SLUG, family_resorts=family_resorts)
+                           family_guide=slug == FAMILY_GUIDE_SLUG, family_resorts=family_resorts,
+                           package_collections=[(key, item) for key, item in COLLECTIONS.items() if item['guide'] == slug])
 
 
 @public.route('/resort-finder', methods=['GET', 'POST'])
@@ -211,9 +213,24 @@ def clear_planning():
 
 @public.get('/packages')
 def packages():
-    query = db.select(Package).join(Resort).where(Package.published.is_(True), Resort.published.is_(True))
     category = request.args.get('category', '')
     search = request.args.get('q', '').strip()[:100]
+    slug = next((key for key, item in COLLECTIONS.items() if item['category'] == category), None)
+    if slug:
+        return redirect(url_for('public.package_collection', slug=slug, **({'q': search} if search else {})), code=301)
+    return package_listing(category, search)
+
+
+@public.get('/packages/<slug>')
+def package_collection(slug):
+    collection = COLLECTIONS.get(slug)
+    if collection is None:
+        abort(404)
+    return package_listing(collection['category'], request.args.get('q', '').strip()[:100], collection)
+
+
+def package_listing(category, search, collection=None):
+    query = db.select(Package).join(Resort).where(Package.published.is_(True), Resort.published.is_(True))
     if category:
         if category == 'All-Inclusive':
             from .hybrid_content import FACTS
@@ -227,7 +244,8 @@ def packages():
     deals = featured_offers() if not category and not search else []
     featured_codes = {deal['resort'].code for deal in deals}
     return render_template('packages.html', packages=[item for item in items if item.resort.code not in featured_codes],
-                           category=category, search=search, featured_deals=deals)
+                           category=category, search=search, featured_deals=deals,
+                           collection=collection, collections=COLLECTIONS)
 
 
 @public.get('/resorts')
@@ -499,6 +517,7 @@ def sitemap():
     root = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     urls = [url_for('public.' + endpoint) for endpoint in
             ('home', 'packages', 'resorts', 'resort_finder', 'compare', 'guides')]
+    urls += [url_for('public.package_collection', slug=slug) for slug in COLLECTIONS]
     urls += [url_for('public.resort_detail', slug=r.slug) for r in db.session.execute(resorts_query()).scalars()]
     urls += [url_for('public.package_detail', item_id=p.id) for p in
              db.session.execute(db.select(Package).join(Resort).where(Package.published.is_(True), Resort.published.is_(True))).scalars()]

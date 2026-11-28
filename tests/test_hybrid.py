@@ -81,10 +81,10 @@ def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     assert 'href="/quote-search?flights=no"' in packages
     assert 'href="/quote-search?resort=VIC"' in packages
     assert 'href="/guides/mauritius-packages-with-flights"' in packages
-    assert 'href="/packages?category=Family"' in packages
-    assert 'href="/packages?category=All-Inclusive"' in packages
-    inclusive = client.get('/packages?category=All-Inclusive').text
-    assert 'href="/packages?category=All-Inclusive" aria-current="page"' in inclusive
+    assert 'href="/packages/family"' in packages
+    assert 'href="/packages/all-inclusive"' in packages
+    inclusive = client.get('/packages/all-inclusive').text
+    assert 'href="/packages/all-inclusive" aria-current="page"' in inclusive
     for code in ('MAU', 'VIC', 'CAN', 'SHA'):
         assert f'href="/quote-search?resort={code}"' in inclusive
     assert 'href="/quote-search?resort=TAB"' not in inclusive
@@ -165,12 +165,29 @@ def test_family_guide_links_to_published_resorts_and_prefills_quote(hybrid):
     assert 'href="/quote-search?resort=CAN"' in response.text
     assert '<option value="CAN" selected>' in client.get('/quote-search?resort=CAN').text
     assert 'href="/quote-search?flights=no"' in response.text
-    assert 'href="/guides/family-rooms"' in client.get('/packages?category=Family').text
+    assert 'href="/guides/family-rooms"' in client.get('/packages/family').text
+    assert 'href="/packages/family"' in response.text
     with hybrid.app_context():
         resort = db.session.scalar(db.select(Resort).where(Resort.code == 'CAN'))
         resort.published = False
         db.session.commit()
     assert 'href="/quote-search?resort=CAN"' not in client.get(path).text
+
+
+@pytest.mark.parametrize('slug, category', [('family', 'Family'), ('all-inclusive', 'All-Inclusive'),
+                                            ('honeymoon', 'Honeymoon'), ('luxury', 'Luxury')])
+def test_package_collections_have_dedicated_crawlable_urls(hybrid, slug, category):
+    client = hybrid.test_client()
+    path = '/packages/' + slug
+    response = client.get(path)
+    assert response.status_code == 200
+    assert 'What to Check Before You Book' in response.text and 'Check Price for Your Dates' in response.text
+    assert path in client.get('/sitemap.xml').text
+    assert 'X-Robots-Tag' not in response.headers
+    assert re.search(r'<link rel="canonical" href="https?://[^"]+' + path + r'">', response.text)
+    old = client.get('/packages', query_string={'category': category, 'q': 'Beachcomber'})
+    assert old.status_code == 301 and old.location == path + '?q=Beachcomber'
+    assert client.get('/packages/1').status_code == 200
 
 
 def test_finder_enquiry_handoff_private_and_persisted(hybrid):
