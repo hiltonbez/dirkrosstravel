@@ -2,7 +2,7 @@
 {% from 'macros.html' import package_card with context %}
 {% block title %}Mauritius Holiday Deals from South Africa | Beachcomber Packages{% endblock %}
 {% block description %}Browse Beachcomber holidays in Mauritius and check live prices in rand for your dates and travellers, with flights from South Africa or as a land-only package.{% endblock %}
-{% block seo %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='packages-landing.css') }}">{% endblock %}
+{% block seo %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='packages-landing.css') }}">{% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}{% endblock %}
 {% block content %}
 <section class="page-heading container packages-intro">
   <h1>{{ category ~ ' holidays in Mauritius' if category else 'Mauritius Holiday Deals from South Africa' }}</h1>

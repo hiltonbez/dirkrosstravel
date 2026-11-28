@@ -3,18 +3,26 @@
 {% set photo = resort_photo(resort) %}
 {% set image = photo.src if photo else resort.image_url %}
 {% set variants = image|card_image_variants %}
-<article class="package-card">
+<article class="package-card featured-deal-card">
   <a class="card-photo" href="{{ url_for('public.resort_detail', slug=resort.slug) }}">
     <img src="{{ variants.get(400, image) }}" {% if variants %}srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 700px) 100vw, (max-width: 950px) 50vw, 400px"{% endif %} alt="{{ resort.name ~ (' · ' ~ photo.name if photo else '') }}" width="600" height="400" loading="lazy">
   </a>
   <div class="card-body">
-    <h3>{{ resort.name }}</h3>
-    <p>{{ deal.offer.dates }} · 7 nights</p>
-    <p>Return flights from Johannesburg{% if deal.price.carriers %} · {{ deal.price.carriers|join(', ') }}{% endif %}</p>
-    <p>{{ deal.price.room|plain }} · {{ deal.price.meal|plain }}<br>{{ 'Transfers included' if deal.price.transfers_included is sameas true else 'Transfers not included' if deal.price.transfers_included is sameas false else 'Confirm transfers in your quote' }}</p>
-    <p class="price"><span>From</span> R {{ '{:,.2f}'.format(deal.price.total).replace(',', ' ') }} <small>total for 2 adults</small></p>
-    <p class="muted">R {{ '{:,.2f}'.format(deal.price.person).replace(',', ' ') }} per person sharing<br>Checked {{ deal.checked }}. Price and availability can change.</p>
-    <a class="button" href="{{ url_for('public.quote_search', resort=resort.code, departure='johannesburg', dateDeparture=deal.offer.departure, dateReturn=deal.offer.returning, nbrAdults=2) }}" aria-label="Check live price for {{ resort.name }}">Check Live Price</a>
+    <h3><a href="{{ url_for('public.resort_detail', slug=resort.slug) }}">{{ resort.name }}</a></h3>
+    <p class="deal-dates">{{ deal.offer.dates }} · 7 nights</p>
+    <div class="deal-price">
+      <p class="price"><span>From</span> R {{ '{:,.2f}'.format(deal.price.total).replace(',', ' ') }}</p>
+      <p>total for 2 adults · R {{ '{:,.2f}'.format(deal.price.person).replace(',', ' ') }} per person sharing</p>
+    </div>
+    <ul class="deal-inclusions">
+      <li>Return flights from Johannesburg{% if deal.price.carriers %} · {{ deal.price.carriers|join(', ') }}{% endif %}</li>
+      <li>{{ deal.price.room|plain }} · {{ deal.price.meal|plain }}</li>
+      <li>{{ 'Transfers included' if deal.price.transfers_included is sameas true else 'Transfers not included' if deal.price.transfers_included is sameas false else 'Confirm transfers in your quote' }}</li>
+    </ul>
+    <div class="deal-card-footer">
+      <a class="button" href="{{ url_for('public.quote_search', resort=resort.code, departure='johannesburg', dateDeparture=deal.offer.departure, dateReturn=deal.offer.returning, nbrAdults=2) }}" aria-label="Check live price for {{ resort.name }}">Check Live Price</a>
+      <p class="muted">Checked {{ deal.checked }}. Price and availability can change.</p>
+    </div>
   </div>
 </article>
 {% endfor %}

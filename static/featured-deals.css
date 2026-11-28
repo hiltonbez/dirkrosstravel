@@ -1,0 +1,35 @@
+.featured-deal-card {
+  display: flex;
+  flex-direction: column;
+  color: #11283b;
+  border-color: #e5ddd0;
+  border-radius: 10px;
+}
+.featured-deal-card .card-photo {
+  aspect-ratio: 1.4;
+  flex: none;
+}
+.featured-deal-card .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: clamp(16px, 2.3vw, 26px);
+}
+.featured-deal-card .deal-dates { margin-bottom: 12px; }
+.deal-price {
+  background: #faf8f4;
+  border-radius: 6px;
+  padding: 12px;
+}
+.deal-price p { margin: 0; }
+.deal-price .price { color: #11283b; font-size: clamp(1.2rem, 2.4vw, 1.65rem); }
+.deal-inclusions { margin: 14px 0; padding-inline-start: 18px; }
+.deal-inclusions li { margin-block: 4px; }
+.deal-card-footer { margin-top: auto; }
+.deal-card-footer .button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+}
+.deal-card-footer p { margin: 8px 0 0; font-size: .8rem; }

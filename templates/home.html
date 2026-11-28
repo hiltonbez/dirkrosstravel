@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% from 'macros.html' import package_card with context %}
 {% block title %}Mauritius Holiday Packages from South Africa{% endblock %}
 {% block description %}Compare Beachcomber resorts in Mauritius and check live holiday prices for your dates, travellers and South African departure city.{% endblock %}
-{% block seo %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css') }}">{% endblock %}
+{% block seo %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css') }}">{% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}{% endblock %}
 {% block content %}
 <div class="{% block home_layout_class %}home-layout{% endblock %}">
 <section class="hero hybrid-hero"><div class="container hero-copy"><p class="hero-eyebrow">BEACHCOMBER HOLIDAYS FROM SOUTH AFRICA</p><h1>{{ site.get('hero_title', 'Mauritius Holiday Packages') }}</h1><p>{{ site.get('hero_subtitle') or 'Compare Beachcomber resorts and check package prices for your dates in rand.' }}</p><div class="hero-actions"><a class="button" href="#trip-search">Check Live Prices</a><a class="button hero-secondary" href="{{ url_for('public.packages') }}">Browse Current Deals</a></div></div></section>
