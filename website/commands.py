@@ -63,6 +63,15 @@ def register_commands(app):
         db.session.commit()
         click.echo('Expired quote drafts removed.')
 
+    @app.cli.command('refresh-featured-offers')
+    def refresh_featured_offers():
+        """Publish fresh supplier-verified examples without delaying page requests."""
+        from .featured_offers import refresh_offers
+        supplier = app.extensions['beachcomber']
+        if not supplier.configured:
+            raise click.ClickException('Beachcomber pricing is not configured.')
+        click.echo(f'Published {refresh_offers(supplier)} verified offer prices.')
+
     @app.cli.command('reconcile-payments')
     @click.option('--limit', type=click.IntRange(1, 20), default=5, show_default=True)
     def reconcile_payments(limit):

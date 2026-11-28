@@ -1,10 +1,13 @@
 from datetime import date, timedelta
+import json
 import re
+from unittest.mock import Mock, patch
 
 import pytest
 from werkzeug.datastructures import MultiDict
 
 from website import create_app
+from website.featured_offers import SETTING_KEY, refresh_offers
 from website.hybrid_content import setup_hybrid
 from website.models import Enquiry, Page, Resort, Setting, User, db
 from website.planning import reviewed_tags, shortlist, validate_brief
@@ -59,7 +62,7 @@ def test_home_search_prefills_dates_and_party(hybrid):
 def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     client = hybrid.test_client()
     packages = client.get('/packages').text
-    assert '<title>Beachcomber Mauritius Packages from South Africa | Dirk Ross</title>' in packages
+    assert '<title>Mauritius Holiday Deals from South Africa | Beachcomber Packages | Dirk Ross</title>' in packages
     assert 'href="/quote-search?flights=no"' in packages
     assert 'href="/quote-search?resort=VIC"' in packages
     assert 'href="/guides/mauritius-packages-with-flights"' in packages
@@ -87,6 +90,37 @@ def test_flights_guide_prefills_departure_and_appears_in_sitemap(hybrid):
         db.session.commit()
         setup_hybrid()
     assert client.get(path).status_code == 200
+
+
+def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hybrid):
+    departure = (date.today() + timedelta(days=30)).isoformat()
+    returning = (date.today() + timedelta(days=37)).isoformat()
+    offer = dict(key='test', label='School holidays', departure=departure, returning=returning, dates='Selected dates')
+    supplier = Mock()
+    supplier.quote.return_value = {
+        'travelFromDate': departure, 'travelToDate': returning, 'includeAir': True,
+        'airGDS': [{'carrier': 'Air Mauritius'}], 'includeTransfers': True,
+        'roomOptions': [{'roomStatus': 'Currently Available', 'numberOfNights': '7', 'accomProductName': 'Ocean Room',
+                         'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 42000,
+                                       'pricePerPersonZARFrom': 21000}]}],
+    }
+    with patch('website.featured_offers.travel_dates', return_value=[offer]), hybrid.app_context():
+        assert refresh_offers(supplier) == 3
+        supplier.reset_mock()
+        client = hybrid.test_client()
+        for path in ('/', '/packages'):
+            page = client.get(path).text
+            assert page.count('total for 2 adults') == 3
+            assert 'R 42 000.00' in page and 'Transfers included' in page
+            assert f'dateDeparture={departure}' in page
+        supplier.quote.assert_not_called()
+        record = db.session.get(Setting, SETTING_KEY)
+        offers = json.loads(record.value)
+        for item in offers.values():
+            item['expires'] = 0
+        record.value = json.dumps(offers)
+        db.session.commit()
+        assert 'total for 2 adults' not in client.get('/packages').text
 
 
 def test_family_guide_links_to_published_resorts_and_prefills_quote(hybrid):

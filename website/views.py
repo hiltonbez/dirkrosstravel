@@ -10,6 +10,7 @@ from flask import Blueprint, Response, abort, current_app, flash, jsonify, redir
 
 from . import limiter
 from .beachcomber import CITIES, SupplierError, build_quote_payload
+from .featured_offers import featured_offers
 from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
 from .hybrid_content import FAMILY_GUIDE_SLUG, FAMILY_RESORT_NOTES, FLIGHTS_GUIDE_SLUG, GUIDES
@@ -35,9 +36,13 @@ def home():
         collection = ''
     packages = db.session.execute(query.order_by(Package.featured.desc(), Package.id).limit(3)).scalars().all()
     preview = request.endpoint == 'public.home_grey_preview'
+    deals = featured_offers() if not collection and not preview else []
+    featured_codes = {deal['resort'].code for deal in deals}
+    packages = [item for item in packages if item.resort.code not in featured_codes][:3 - len(deals)]
     response = current_app.make_response(render_template('home_grey_preview.html' if preview else 'home.html',
                            resorts=resorts, packages=packages, cities=CITIES, guides=guide_items()[:3], collection=collection,
-                           reviews=public_reviews(), home_endpoint=request.endpoint))
+                           reviews=public_reviews(), home_endpoint=request.endpoint,
+                           featured_deals=deals))
     if preview:
         response.headers['X-Robots-Tag'] = 'noindex, nofollow'
         response.headers['Cache-Control'] = 'no-store'
@@ -213,7 +218,10 @@ def packages():
     if search:
         query = query.where(Package.title.ilike('%' + search.replace('%', '').replace('_', '') + '%'))
     items = db.session.execute(query.order_by(Package.featured.desc(), Package.id)).scalars().all()
-    return render_template('packages.html', packages=items, category=category, search=search)
+    deals = featured_offers() if not category and not search else []
+    featured_codes = {deal['resort'].code for deal in deals}
+    return render_template('packages.html', packages=[item for item in items if item.resort.code not in featured_codes],
+                           category=category, search=search, featured_deals=deals)
 
 
 @public.get('/resorts')
