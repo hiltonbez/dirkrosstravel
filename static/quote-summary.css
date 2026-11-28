@@ -19,6 +19,10 @@
   margin: 16px 0;
 }
 .quote-summary-actions .button { text-align: center; }
+.quote-summary-actions form { margin: 0; }
+.quote-summary-detail { margin-block: 10px; }
+.quote-summary-detail summary { min-height: 44px; padding-block: 10px; }
 @media (max-width: 540px) {
+  .quote-summary-actions form { width: 100%; }
   .quote-summary-actions .button { width: 100%; justify-content: center; }
 }

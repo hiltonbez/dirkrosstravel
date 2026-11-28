@@ -30,6 +30,8 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
                              request={'dateDeparture': departure.isoformat(), 'dateReturn': returning.isoformat(),
                                       'nbrAdults': '1', 'nbrChildren': '0', 'nbrInfants': '0'},
                              result={'public_booking': True, 'quoteRef': 'supplier-quote', 'roomOptions': [room, on_request],
+                                     'inclusions': ['Return flights'], 'exclusions': ['Travel insurance'],
+                                     'termsAndConditions': ['Check payment deadlines'],
                                      'airGDS': [flight], 'flight_options': {'current': [flight],
                                      'alternatives': [[{**flight, 'flightRefNr': 'SA190'}, {**flight, 'flightRefNr': 'SA191'}]]}}))
         db.session.commit()
@@ -55,6 +57,14 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     assert 'From total for everyone travelling' in quote.text
     assert 'href="#quote-room-0"' in quote.text and 'id="quote-room-0"' in quote.text
     assert 'href="#quote-flight-heading"' in quote.text and 'Ask Dirk About This Quote' in quote.text
+    preview = quote.text.split('id="package-summary-heading"', 1)[1].split('</section>', 1)[0]
+    assert all(info in preview for info in ('Return flights', 'Travel insurance', 'Check payment deadlines'))
+    assert 'name="room" value="0"' in preview and 'Continue to booking' in preview
+    app.config['SELF_SERVICE_BOOKING'] = False
+    try:
+        assert 'Continue to booking' not in client.get(path).text
+    finally:
+        app.config['SELF_SERVICE_BOOKING'] = True
     assert 'internal-room' not in quote.text
     travellers = submit('start', quote, {'room': '0'})
     assert 'Traveller details' in travellers.text and 'internal-passenger' not in travellers.text
