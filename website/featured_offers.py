@@ -22,14 +22,20 @@ def published_resorts():
 
 def refresh_offers(client):
     resorts = published_resorts()
+    # Leave room for travellers to plan, and avoid letting near-term holiday
+    # sell-outs crowd out the following school breaks.
+    earliest = (now().astimezone(ZoneInfo('Africa/Johannesburg')).date() + timedelta(days=28)).isoformat()
     offers = {}
     for code in RESORT_CODES:
         if code not in resorts:
             continue
-        for offer in travel_dates(resorts[code])[:2]:
+        candidates = [offer for offer in travel_dates(resorts[code]) if offer['departure'] >= earliest]
+        for offer in candidates[:3]:
             try:
                 result = client.quote(search_values(code, offer))
-            except SupplierError:
+            except SupplierError as exc:
+                if exc.code == 'supplier_rejected':
+                    continue
                 break
             result = {**result, 'roomOptions': [room for room in result.get('roomOptions', [])
                                                 if room.get('roomStatus') == 'Currently Available']}
