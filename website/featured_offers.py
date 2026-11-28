@@ -10,7 +10,8 @@ from .seasonal_offers import search_values, summarise, travel_dates
 
 
 SETTING_KEY = 'featured_offer_snapshots'
-RESORT_CODES = ('MAU', 'VIC', 'TAB')
+RESORT_CODES = ('MAU', 'VIC', 'TAB', 'CAN', 'SHA')
+FEATURED_LIMIT = 3
 PRICE_LIFETIME = timedelta(hours=3)
 
 
@@ -27,6 +28,8 @@ def refresh_offers(client):
     earliest = (now().astimezone(ZoneInfo('Africa/Johannesburg')).date() + timedelta(days=28)).isoformat()
     offers = {}
     for code in RESORT_CODES:
+        if len(offers) >= FEATURED_LIMIT:
+            break
         if code not in resorts:
             continue
         candidates = [offer for offer in travel_dates(resorts[code]) if offer['departure'] >= earliest]

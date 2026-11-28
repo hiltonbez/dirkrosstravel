@@ -7,6 +7,7 @@ import pytest
 from werkzeug.datastructures import MultiDict
 
 from website import create_app
+from website.beachcomber import SupplierError
 from website.featured_offers import SETTING_KEY, refresh_offers
 from website.hybrid_content import setup_hybrid
 from website.models import Enquiry, Page, Resort, Setting, User, db
@@ -97,15 +98,22 @@ def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hy
     returning = (date.today() + timedelta(days=37)).isoformat()
     offer = dict(key='test', label='School holidays', departure=departure, returning=returning, dates='Selected dates')
     supplier = Mock()
-    supplier.quote.return_value = {
+    quote = {
         'travelFromDate': departure, 'travelToDate': returning, 'includeAir': True,
         'airGDS': [{'carrier': 'Air Mauritius'}], 'includeTransfers': True,
         'roomOptions': [{'roomStatus': 'Currently Available', 'numberOfNights': '7', 'accomProductName': 'Ocean Room',
                          'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 42000,
                                        'pricePerPersonZARFrom': 21000}]}],
     }
+    def check_quote(values):
+        if values['hotelCode'] == 'VIC':
+            raise SupplierError('No offer for those dates', 'supplier_rejected')
+        return quote
+
+    supplier.quote.side_effect = check_quote
     with patch('website.featured_offers.travel_dates', return_value=[offer]), hybrid.app_context():
         assert refresh_offers(supplier) == 3
+        assert [call.args[0]['hotelCode'] for call in supplier.quote.call_args_list] == ['MAU', 'VIC', 'TAB', 'CAN']
         supplier.reset_mock()
         client = hybrid.test_client()
         for path in ('/', '/packages'):
