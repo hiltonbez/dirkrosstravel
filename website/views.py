@@ -50,6 +50,15 @@ def quote_search():
     resort_code = request.args.get('resort')
     values = {'includeAir': '' if request.args.get('flights') == 'no' else 'on'}
     departure = request.args.get('departure', '').strip().upper()
+    for field in ('dateDeparture', 'dateReturn'):
+        try:
+            values[field] = date.fromisoformat(request.args.get(field, '')).isoformat()
+        except ValueError:
+            pass
+    for field, minimum, maximum in (('nbrAdults', 1, 6), ('nbrChildren', 0, 4), ('nbrInfants', 0, 2)):
+        count = request.args.get(field, type=int)
+        if count is not None and minimum <= count <= maximum:
+            values[field] = count
     finder_brief = session.get('planning_brief') if request.args.get('from_finder') == '1' else None
     if finder_brief:
         values.update(nbrAdults=finder_brief['adults'], nbrChildren=finder_brief['children'],

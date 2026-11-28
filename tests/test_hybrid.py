@@ -40,6 +40,22 @@ def test_hybrid_routes(hybrid, path):
     assert hybrid.test_client().get(path).status_code == 200
 
 
+def test_home_search_prefills_dates_and_party(hybrid):
+    client = hybrid.test_client()
+    assert 'id="trip-search"' in client.get('/').text
+    start = date.today() + timedelta(days=30)
+    end = start + timedelta(days=7)
+    response = client.get('/quote-search', query_string={
+        'departure': 'durban', 'dateDeparture': start.isoformat(), 'dateReturn': end.isoformat(),
+        'nbrAdults': '3', 'nbrChildren': '2', 'nbrInfants': '99',
+    })
+    assert 'value="DURBAN" selected' in response.text
+    assert f'value="{start.isoformat()}"' in response.text and f'value="{end.isoformat()}"' in response.text
+    assert 'name="nbrAdults" min="1" max="6" value="3"' in response.text
+    assert 'name="nbrChildren" min="0" max="4" value="2"' in response.text
+    assert 'name="nbrInfants" min="0" max="2" value="0"' in response.text
+
+
 def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     client = hybrid.test_client()
     packages = client.get('/packages').text

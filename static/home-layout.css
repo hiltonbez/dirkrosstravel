@@ -15,6 +15,22 @@
 }
 
 .home-layout { --home-gap: 64px; background: #fff; padding-bottom: 32px; }
+.home-trip-search {
+  background: #faf8f4;
+  color: #11283b;
+  margin: 24px auto;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid #e5ddd0;
+  border-radius: 10px;
+}
+.home-trip-search form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  align-items: end;
+  gap: 12px;
+}
+.home-trip-search label { display: grid; gap: 4px; }
+.home-trip-search input, .home-trip-search select { min-width: 0; width: 100%; }
 .home-layout > .start-section,
 .home-layout > .container.section,
 .home-layout > .hybrid-offers > .container,
