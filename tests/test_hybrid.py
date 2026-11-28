@@ -44,6 +44,20 @@ def test_hybrid_routes(hybrid, path):
     assert hybrid.test_client().get(path).status_code == 200
 
 
+def test_old_hotel_links_redirect_to_current_published_resorts(hybrid):
+    client = hybrid.test_client()
+    for alias in ('mauricia-beachcomber', 'victoria', 'trou-aux-biches', 'royal-palm', 'canonnier', 'shandrani'):
+        response = client.get(f'/hotels/{alias}', follow_redirects=True)
+        assert len(response.history) == 1 and response.history[0].status_code == 301
+        assert response.status_code == 200 and response.request.path.startswith('/resorts/')
+    assert client.get('/hotels/unknown').status_code == 404
+    with hybrid.app_context():
+        resort = db.session.scalar(db.select(Resort).where(Resort.code == 'VIC'))
+        resort.published = False
+        db.session.commit()
+    assert client.get('/hotels/victoria').status_code == 404
+
+
 def test_home_search_prefills_dates_and_party(hybrid):
     client = hybrid.test_client()
     assert 'id="trip-search"' in client.get('/').text

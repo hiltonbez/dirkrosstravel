@@ -234,6 +234,19 @@ def resorts():
     return render_template('resorts.html', resorts=db.session.execute(resorts_query()).scalars().all())
 
 
+@public.get('/hotels/<slug>', strict_slashes=False)
+def legacy_resort(slug):
+    aliases = {'mauricia': 'MAU', 'mauricia-beachcomber': 'MAU', 'victoria': 'VIC',
+               'trou-aux-biches': 'TAB', 'royal-palm': 'RP', 'canonnier': 'CAN',
+               'shandrani': 'SHA', 'paradis': 'PAR', 'dinarobin': 'DIN'}
+    code = aliases.get(slug)
+    if code:
+        resort = db.session.scalar(resorts_query().where(Resort.code == code))
+        if resort:
+            return redirect(url_for('public.resort_detail', slug=resort.slug), code=301)
+    abort(404)
+
+
 @public.get('/resorts/<slug>')
 def resort_detail(slug):
     resort = db.session.execute(db.select(Resort).where(Resort.slug == slug, Resort.published.is_(True))).scalar_one_or_none()
