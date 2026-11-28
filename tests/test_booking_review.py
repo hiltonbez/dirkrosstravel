@@ -23,7 +23,8 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     room = {'roomObjRef': 'internal-room', 'roomStatus': 'Currently Available', 'accomProductName': 'Ocean room',
             'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 32000}]}
     on_request = {'roomStatus': 'On Request', 'accomProductName': 'Garden room',
-                  'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 15000}]}
+                  'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 15000.25},
+                               {'packageDesc': 'Full board', 'packagePriceZARFrom': 0}]}
     flight = {'carrier': 'Air Mauritius', 'flightRefNr': 'MK852', 'fromArpt': 'Johannesburg', 'toArpt': 'Mauritius'}
     with app.app_context():
         db.session.add(Quote(id='private-quote', owner='owner', expires=now() + timedelta(hours=1),
@@ -57,6 +58,9 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     assert 'From total for everyone travelling' in quote.text
     assert 'href="#quote-room-0"' in quote.text and 'id="quote-room-0"' in quote.text
     assert 'href="#quote-flight-heading"' in quote.text and 'Ask Dirk About This Quote' in quote.text
+    assert 'aria-label="Meal plans and package prices"' in quote.text
+    assert '<strong>R 15,000.25</strong>' in quote.text
+    assert 'Ask Dirk for the package total' in quote.text
     preview = quote.text.split('id="package-summary-heading"', 1)[1].split('</section>', 1)[0]
     assert all(info in preview for info in ('Return flights', 'Travel insurance', 'Check payment deadlines'))
     assert 'name="room" value="0"' in preview and 'Continue to booking' in preview

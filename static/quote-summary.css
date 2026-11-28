@@ -22,7 +22,21 @@
 .quote-summary-actions form { margin: 0; }
 .quote-summary-detail { margin-block: 10px; }
 .quote-summary-detail summary { min-height: 44px; padding-block: 10px; }
+.quote-meal-options { list-style: none; margin: 18px 0; padding: 0; }
+.quote-meal-options li {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 6px 20px;
+  padding: 12px;
+  border-bottom: 1px solid #e5ddd0;
+}
+.quote-meal-options li:nth-child(odd) { background: #faf8f4; }
+.quote-meal-options h3, .quote-meal-options p { margin: 0; }
+.quote-meal-options h3 { font-size: 1rem; }
+.quote-meal-options span { display: block; font-size: .85rem; color: #485157; }
 @media (max-width: 540px) {
+  .quote-meal-options li { grid-template-columns: 1fr 1fr; }
+  .quote-meal-options h3 { grid-column: 1 / -1; }
   .quote-summary-actions form { width: 100%; }
   .quote-summary-actions .button { width: 100%; justify-content: center; }
 }

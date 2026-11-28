@@ -360,6 +360,12 @@ def quote_price(value):
     return amount if amount.is_finite() and 0 < amount < 100000000 else None
 
 
+@public.app_template_filter('quoted_rand')
+def quoted_rand(value):
+    amount = quote_price(value)
+    return f'R {amount:,.2f}' if amount is not None else ''
+
+
 def available_quote_option(result):
     best = None
     for index, room in enumerate(result.get('roomOptions', [])):

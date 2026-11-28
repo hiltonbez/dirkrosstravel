@@ -17,8 +17,8 @@
 <section class="quote-summary" aria-labelledby="package-summary-heading">
   <h2 id="package-summary-heading">Your package at a glance</h2>
   {% if featured_option %}
-  <p class="quote-summary-price">R {{ '{:,.2f}'.format(featured_option.total) }}</p>
-  <p>From total for everyone travelling{% if featured_option.per_person %} · R {{ '{:,.2f}'.format(featured_option.per_person) }} per person from{% endif %}</p>
+  <p class="quote-summary-price">{{ featured_option.total|quoted_rand }}</p>
+  <p>From total for everyone travelling{% if featured_option.per_person %} · {{ featured_option.per_person|quoted_rand }} per person from{% endif %}</p>
   <p><strong>{{ featured_option.room|plain }}</strong> · {{ featured_option.meal|plain }}</p>
   {% else %}
   <p>Any options listed below still need a price or availability check.</p>
@@ -65,5 +65,39 @@
 {% endif %}
 {% include 'quote_flights.html' %}
 <div class="quote-results">
-{% for room in result.get('roomOptions', []) %}<article class="room-option" id="quote-room-{{ loop.index0 }}"><div class="section-heading"><h2>{{ room.get('accomProductName', 'Room option') }}</h2><span class="status">{{ room.get('roomStatus', 'Check availability') }}</span></div><p>{{ room.get('accomProdDescription', '')|plain }}</p><p>{{ room.get('roomAllocation', '') }} · {{ room.get('numberOfNights', '') }} nights · {{ room.get('totalPax', '') }}</p>{% if room.get('importantNotes') %}<p>{{ room.importantNotes|plain }}</p>{% endif %}<div class="table-scroll"><table><thead><tr><th>Meal plan</th><th>Total package from</th><th>Per person from</th></tr></thead><tbody>{% for option in room.get('packages', []) %}<tr><td>{{ option.get('packageDesc', '')|plain }}</td><td>{{ option.get('packagePriceZARFrom')|money }}</td><td>{{ option.get('pricePerPersonZARFrom')|money }}</td></tr>{% endfor %}</tbody></table></div>{% if config.SELF_SERVICE_BOOKING and result.get('public_booking') and room.get('roomObjRef') and room.get('roomStatus') == 'Currently Available' %}{{ start_booking(loop.index0) }}{% endif %}<a class="button" href="{{ url_for('public.contact', quote_id=quote.id, resort=result.get('hotelName',''), message='I am interested in ' ~ room.get('accomProductName','') ~ '. Quote reference: ' ~ result.quoteRef) }}">{{ "Ask Dirk to confirm" if "on request" in room.get("roomStatus", "")|default("", true)|lower else "Enquire about this room" }} <i data-lucide="arrow-right"></i></a></article>{% else %}<div class="empty-state"><h2>No room options returned</h2><p>Try different dates or ask Dirk for help.</p><a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a></div>{% endfor %}</div>
+  {% for room in result.get('roomOptions', []) %}
+  <article class="room-option" id="quote-room-{{ loop.index0 }}">
+    <div class="section-heading">
+      <h2>{{ room.get('accomProductName', 'Room option') }}</h2>
+      <span class="status">{{ room.get('roomStatus', 'Check availability') }}</span>
+    </div>
+    {% if room.get('accomProdDescription') %}<p>{{ room.accomProdDescription|plain }}</p>{% endif %}
+    {% set facts = [room.get('roomAllocation'), room.numberOfNights ~ ' nights' if room.get('numberOfNights') else none, room.get('totalPax')]|select|list %}
+    {% if facts %}<p>{{ facts|join(' · ') }}</p>{% endif %}
+    {% if room.get('importantNotes') %}<p>{{ room.importantNotes|plain }}</p>{% endif %}
+    {% if room.get('packages') %}
+    <ul class="quote-meal-options" role="list" aria-label="Meal plans and package prices">
+      {% for option in room.packages %}
+      {% set total = option.get('packagePriceZARFrom')|quoted_rand %}
+      {% set person = option.get('pricePerPersonZARFrom')|quoted_rand %}
+      <li>
+        <h3>{{ option.get('packageDesc')|default('Meal plan', true)|plain }}</h3>
+        {% if total %}<p><strong>{{ total }}</strong> <span>Total package from</span></p>
+        {% else %}<p>Ask Dirk for the package total</p>{% endif %}
+        {% if person %}<p>{{ person }} <span>Per person from</span></p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="quote-summary-actions">
+      {% if config.SELF_SERVICE_BOOKING and result.get('public_booking') and room.get('roomObjRef') and room.get('roomStatus') == 'Currently Available' %}
+      {{ start_booking(loop.index0) }}
+      {% endif %}
+      <a class="button secondary" href="{{ url_for('public.contact', quote_id=quote.id, resort=result.get('hotelName',''), message='I am interested in ' ~ room.get('accomProductName','') ~ '. Quote reference: ' ~ result.quoteRef) }}">{{ "Ask Dirk to confirm" if "on request" in room.get("roomStatus", "")|default("", true)|lower else "Enquire about this room" }} <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </article>
+  {% else %}
+  <div class="empty-state"><h2>No room options returned</h2><p>Try different dates or ask Dirk for help.</p><a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a></div>
+  {% endfor %}
+</div>
 </section>{% endblock %}
