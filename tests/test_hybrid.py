@@ -138,7 +138,7 @@ def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hy
         assert [call.args[0]['hotelCode'] for call in supplier.quote.call_args_list] == ['MAU', 'VIC', 'TAB', 'CAN']
         supplier.reset_mock()
         client = hybrid.test_client()
-        for path in ('/', '/packages'):
+        for path in ('/', '/packages', '/packages/seasonal-specials'):
             page = client.get(path).text
             assert page.count('total for 2 adults') == 3
             assert 'R 42 000.00' in page and 'Transfers included' in page
@@ -151,6 +151,23 @@ def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hy
         record.value = json.dumps(offers)
         db.session.commit()
         assert 'total for 2 adults' not in client.get('/packages').text
+
+
+def test_seasonal_specials_link_to_available_search_dates(hybrid):
+    client = hybrid.test_client()
+    path = '/packages/seasonal-specials'
+    today = date.today()
+    departure = (today + timedelta(days=35)).isoformat()
+    returning = (today + timedelta(days=42)).isoformat()
+    dates = [('past', 'Past break', (today - timedelta(days=10)).isoformat()),
+             ('future', 'Next break', departure)]
+    with patch('website.seasonal_offers.DEPARTURES', dates):
+        page = client.get(path)
+    assert page.status_code == 200
+    assert 'Next break' in page.text and 'Past break' not in page.text
+    assert f'href="/quote-search?dateDeparture={departure}&amp;dateReturn={returning}"' in page.text
+    assert 'total for 2 adults' not in page.text
+    assert path in client.get('/sitemap.xml').text and f'href="{path}"' in client.get('/packages').text
 
 
 def test_family_guide_links_to_published_resorts_and_prefills_quote(hybrid):

@@ -22,6 +22,7 @@
   {% for slug, item in collections.items() %}
   <a href="{{ url_for('public.package_collection', slug=slug) }}"{% if category == item.category and not search %} aria-current="page"{% endif %}>{{ item.label }}</a>
   {% endfor %}
+  <a href="{{ url_for('public.seasonal_specials') }}">Seasonal Specials</a>
   {% if flights_guide_slug %}<a href="{{ url_for('public.guide_detail', slug=flights_guide_slug) }}">Packages With Flights</a>{% endif %}
 </nav>
 {% if featured_deals %}

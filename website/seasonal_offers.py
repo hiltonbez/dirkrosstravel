@@ -23,7 +23,7 @@ DEPARTURES = (
 )
 
 
-def travel_dates(resort, today=None):
+def travel_dates(resort=None, today=None):
     today = today or datetime.now(ZoneInfo('Africa/Johannesburg')).date()
     rows = []
     for key, label, value in DEPARTURES:
@@ -31,7 +31,7 @@ def travel_dates(resort, today=None):
         returning = departure + timedelta(days=7)
         if not today + timedelta(days=10) <= departure <= today + timedelta(days=365):
             continue
-        if resort.unavailable_from and resort.unavailable_to:
+        if resort and resort.unavailable_from and resort.unavailable_to:
             if departure < date.fromisoformat(resort.unavailable_to) and returning > date.fromisoformat(resort.unavailable_from):
                 continue
         rows.append(dict(key=key, label=label, departure=value, returning=returning.isoformat(),

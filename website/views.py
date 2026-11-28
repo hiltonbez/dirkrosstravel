@@ -229,6 +229,13 @@ def package_collection(slug):
     return package_listing(collection['category'], request.args.get('q', '').strip()[:100], collection)
 
 
+@public.get('/packages/seasonal-specials')
+def seasonal_specials():
+    from .seasonal_offers import CALENDAR_SOURCE, travel_dates
+    return render_template('seasonal_specials.html', featured_deals=featured_offers(), stays=travel_dates(),
+                           calendar_source=CALENDAR_SOURCE)
+
+
 def package_listing(category, search, collection=None):
     query = db.select(Package).join(Resort).where(Package.published.is_(True), Resort.published.is_(True))
     if category:
@@ -516,7 +523,7 @@ def enquiry_received():
 def sitemap():
     root = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
     urls = [url_for('public.' + endpoint) for endpoint in
-            ('home', 'packages', 'resorts', 'resort_finder', 'compare', 'guides')]
+            ('home', 'packages', 'seasonal_specials', 'resorts', 'resort_finder', 'compare', 'guides')]
     urls += [url_for('public.package_collection', slug=slug) for slug in COLLECTIONS]
     urls += [url_for('public.resort_detail', slug=r.slug) for r in db.session.execute(resorts_query()).scalars()]
     urls += [url_for('public.package_detail', item_id=p.id) for p in
