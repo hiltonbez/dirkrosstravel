@@ -1,0 +1,24 @@
+.quote-summary {
+  padding: clamp(20px, 4vw, 38px);
+  background: #faf8f4;
+  color: #11283b;
+  border: 1px solid #e5ddd0;
+  border-radius: 10px;
+}
+.quote-summary p { margin-bottom: 10px; }
+.quote-summary-price {
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.quote-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 16px 0;
+}
+.quote-summary-actions .button { text-align: center; }
+@media (max-width: 540px) {
+  .quote-summary-actions .button { width: 100%; justify-content: center; }
+}

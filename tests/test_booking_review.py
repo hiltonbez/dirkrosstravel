@@ -22,12 +22,14 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     returning = departure + timedelta(days=7)
     room = {'roomObjRef': 'internal-room', 'roomStatus': 'Currently Available', 'accomProductName': 'Ocean room',
             'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 32000}]}
+    on_request = {'roomStatus': 'On Request', 'accomProductName': 'Garden room',
+                  'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 15000}]}
     flight = {'carrier': 'Air Mauritius', 'flightRefNr': 'MK852', 'fromArpt': 'Johannesburg', 'toArpt': 'Mauritius'}
     with app.app_context():
         db.session.add(Quote(id='private-quote', owner='owner', expires=now() + timedelta(hours=1),
                              request={'dateDeparture': departure.isoformat(), 'dateReturn': returning.isoformat(),
                                       'nbrAdults': '1', 'nbrChildren': '0', 'nbrInfants': '0'},
-                             result={'public_booking': True, 'quoteRef': 'supplier-quote', 'roomOptions': [room],
+                             result={'public_booking': True, 'quoteRef': 'supplier-quote', 'roomOptions': [room, on_request],
                                      'airGDS': [flight], 'flight_options': {'current': [flight],
                                      'alternatives': [[{**flight, 'flightRefNr': 'SA190'}, {**flight, 'flightRefNr': 'SA191'}]]}}))
         db.session.commit()
@@ -49,6 +51,10 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
 
     quote = client.get(path)
     assert 'Itinerary included in this quote' in quote.text and 'SA190 / SA191' in quote.text
+    assert '<p class="quote-summary-price">R 32,000.00</p>' in quote.text
+    assert 'From total for everyone travelling' in quote.text
+    assert 'href="#quote-room-0"' in quote.text and 'id="quote-room-0"' in quote.text
+    assert 'href="#quote-flight-heading"' in quote.text and 'Ask Dirk About This Quote' in quote.text
     assert 'internal-room' not in quote.text
     travellers = submit('start', quote, {'room': '0'})
     assert 'Traveller details' in travellers.text and 'internal-passenger' not in travellers.text
@@ -106,6 +112,7 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
         return
 
     assert 'Booking confirmed' in booked.text and '33000.25' in booked.text and '6000.00' in booked.text
+    assert 'follow the booking email for the balance and its deadline' in booked.text
     assert contact['emailAddress'] not in booked.text
     post.reset_mock(side_effect=True)
     checkout = 'https://secure.peachpayments.com/checkout/test'

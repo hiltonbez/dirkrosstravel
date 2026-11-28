@@ -334,6 +334,27 @@ def create_quote(data, previous=None):
     return redirect(url_for('public.quote_result', quote_id=item.id))
 
 
+def quote_price(value):
+    try:
+        amount = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    return amount if amount.is_finite() and 0 < amount < 100000000 else None
+
+
+def available_quote_option(result):
+    best = None
+    for index, room in enumerate(result.get('roomOptions', [])):
+        if room.get('roomStatus') != 'Currently Available' or not room.get('accomProductName'):
+            continue
+        for package in room.get('packages', []):
+            amount = quote_price(package.get('packagePriceZARFrom'))
+            if amount is not None and package.get('packageDesc') and (best is None or amount < best['total']):
+                best = dict(index=index, total=amount, room=room['accomProductName'], meal=package['packageDesc'],
+                            per_person=quote_price(package.get('pricePerPersonZARFrom')))
+    return best
+
+
 def comparable_quote_price(original, refreshed):
     def totals(result):
         options = {}
@@ -347,11 +368,8 @@ def comparable_quote_price(original, refreshed):
                 key = room_name, meal
                 if not meal:
                     continue
-                try:
-                    amount = Decimal(str(package.get('packagePriceZARFrom')))
-                except InvalidOperation:
-                    continue
-                if not amount.is_finite() or not 0 < amount < 100000000:
+                amount = quote_price(package.get('packagePriceZARFrom'))
+                if amount is None:
                     continue
                 options[key] = None if key in options else (amount, room['accomProductName'], package['packageDesc'])
         return options
@@ -386,7 +404,8 @@ def quote_result(quote_id):
     quote = owned_quote(quote_id)
     checked = quote.created if quote.created.tzinfo else quote.created.replace(tzinfo=timezone.utc)
     checked = checked.astimezone(ZoneInfo('Africa/Johannesburg'))
-    return render_template('quote.html', quote=quote, result=quote.result, checked=checked)
+    return render_template('quote.html', quote=quote, result=quote.result, checked=checked,
+                           featured_option=available_quote_option(quote.result))
 
 
 @public.get('/quotes/<quote_id>/edit')

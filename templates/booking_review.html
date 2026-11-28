@@ -55,6 +55,7 @@
     <p><a class="text-link" href="https://help.flightcentre.co.za/s/article/booking-terms-and-conditions-za" target="_blank" rel="noopener noreferrer">Flight Centre booking terms</a></p>
     <label class="check-label"><input type="checkbox" name="accept_terms" value="yes" required> I accept the booking terms and authorise Beachcomber to create this booking for ZAR {{ details.package_total }}.</label>
     <button type="submit" class="button">Create booking</button>
+    <p class="muted">Booking creates your reservation. Payment is a separate step for eligible bookings.</p>
   </form>
   {% else %}
   <p>Ask Dirk to confirm the final total and complete this booking.</p>
@@ -88,7 +89,7 @@
     </form>
     {% else %}<p>Contact Dirk with your booking reference to arrange payment.</p>{% endif %}
   {% elif payment_options %}
-    <h3>Pay Online</h3><p>You can pay by card through Peach Payments or follow the payment instructions in your booking email.</p>
+    <h3>Pay Online</h3><p>Pay by card through Peach Payments or follow the instructions in your booking email. {% if payment_options.deposit %}If you pay the deposit, follow the booking email for the balance and its deadline.{% else %}The online option covers the full package amount.{% endif %}</p>
     <form method="post" action="{{ url_for('booking.pay', quote_id=quote.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if payment_options.deposit %}<button type="submit" class="button" name="option" value="deposit">Pay deposit · ZAR {{ payment_options.deposit }}</button>{% endif %}
