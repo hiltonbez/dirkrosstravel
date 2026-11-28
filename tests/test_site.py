@@ -305,6 +305,29 @@ def test_quote_ownership_and_expiry(app, client):
     assert client.get(location).status_code == 400
 
 
+def test_private_sales_counts_track_valid_searches_and_confirmed_bookings(app, client):
+    app.extensions['beachcomber'].quote = Mock(side_effect=SupplierError('Unavailable'))
+    token = csrf(client, '/quote-search')
+    assert client.post('/quote', data={'csrf_token': token}).status_code == 400
+    for _ in range(2):
+        assert client.post('/quote', data={**valid_search(), 'csrf_token': token}).status_code == 503
+    with app.app_context():
+        details = {'booking_requested_at': now().isoformat()}
+        db.session.add_all([
+            Enquiry(name='Example', email='example@example.test', message='Test enquiry'),
+            Enquiry(name='Old', email='old@example.test', message='Test enquiry', created=now() - timedelta(days=40)),
+            BookingJourney(quote_id='confirmed', phase='booked', details={**details, 'booking': {'confirmedStatus': True}}),
+            BookingJourney(quote_id='unconfirmed', phase='booked', details={**details, 'booking': {'confirmedStatus': False}}),
+        ])
+        db.session.commit()
+    assert client.get('/admin/').status_code == 302
+    signin(client)
+    dashboard = client.get('/admin/').text
+    assert 'Valid quote searches</span><strong>2</strong>' in dashboard
+    assert 'Enquiries submitted</span><strong>1</strong>' in dashboard
+    assert 'Confirmed online bookings</span><strong>1</strong>' in dashboard
+
+
 def test_change_search_and_recheck_preserve_the_original_quote(app, client):
     def room(name, total):
         return {'accomProductName': name, 'roomStatus': 'Currently Available',

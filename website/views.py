@@ -15,6 +15,7 @@ from .models import Enquiry, Package, Page, Quote, Resort, db
 from .planning import DEPARTURES, PRIORITIES, TRAVELLERS, brief_text, reviewed_tags, shortlist, validate_brief
 from .hybrid_content import FAMILY_GUIDE_SLUG, FAMILY_RESORT_NOTES, FLIGHTS_GUIDE_SLUG, GUIDES
 from .seo import canonical_url
+from .sales_metrics import count_quote_search
 
 public = Blueprint('public', __name__)
 
@@ -331,6 +332,8 @@ def create_quote(data, previous=None):
         flash(str(exc), 'error')
         return render_template('search.html', resorts=db.session.execute(resorts_query()).scalars().all(),
                                cities=CITIES, values=data), 400
+    if previous is None:
+        count_quote_search()
     try:
         client = current_app.extensions['beachcomber']
         result = (client.public_quote(data) if current_app.config['SELF_SERVICE_BOOKING']

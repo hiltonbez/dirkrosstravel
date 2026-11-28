@@ -111,3 +111,8 @@ class PaymentAttempt(db.Model):
 class Setting(db.Model):
     key = db.Column(db.String(100), primary_key=True)
     value = db.Column(db.Text, default='', nullable=False)
+
+
+class DailyQuoteSearch(db.Model):
+    day = db.Column(db.Date, primary_key=True)
+    searches = db.Column(db.Integer, nullable=False)

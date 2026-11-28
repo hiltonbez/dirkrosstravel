@@ -19,6 +19,7 @@ from .planning import TAG_OPTIONS
 from .reviews import load_reviews, save_reviews
 from .resort_research import research_for, save_research, TEXT_FIELDS, ROW_FIELDS
 from .resort_media import media_for, MEDIA_FIELDS, CATEGORIES as MEDIA_CATEGORIES
+from .sales_metrics import sales_metrics
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
 CATEGORIES = ('Family', 'Honeymoon', 'All-Inclusive', 'Golf', 'Luxury')
@@ -143,7 +144,7 @@ def dashboard():
     counts = {name: db.session.scalar(db.select(db.func.count()).select_from(model)) for name, model in MODELS.items()}
     counts['enquiries'] = db.session.scalar(db.select(db.func.count()).select_from(Enquiry))
     recent = db.session.execute(db.select(Enquiry).order_by(Enquiry.created.desc()).limit(5)).scalars().all()
-    return render_template('admin/dashboard.html', counts=counts, enquiries=recent)
+    return render_template('admin/dashboard.html', counts=counts, enquiries=recent, activity=sales_metrics())
 
 
 @admin.get('/content/<kind>')
