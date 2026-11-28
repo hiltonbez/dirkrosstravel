@@ -99,16 +99,22 @@ def test_api_redirect_is_rejected_before_parsing_body():
     ('No return URL host is registered for this API key', 'payment_return_host_unregistered'),
     ('returnUrl must be an https URL on private.example.test', 'payment_return_host_mismatch'),
     ('Invalid API Key', 'authentication_rejected'),
+    (None, 'payment_http_forbidden_non_json'),
 ])
 def test_payment_403_diagnostics_have_no_sensitive_values(message, code, caplog):
     transport = Mock()
     transport.post.return_value = response({'errorMsg': message}, status=403)
+    private_html = '<html>Forbidden: private-server-id</html>'
+    if message is None:
+        transport.post.return_value.json.side_effect = ValueError(private_html)
     client = BeachcomberClient('private-key', transport=transport)
     with pytest.raises(SupplierError) as caught:
         client.post('/initiatePayment', {}, flow_token=FLOW_TOKEN)
     assert caught.value.code == code
     assert '/initiatePayment' in caplog.text and code in caplog.text
-    assert message not in caplog.text and FLOW_TOKEN not in caplog.text
+    assert FLOW_TOKEN not in caplog.text and private_html not in caplog.text
+    if message is not None:
+        assert message not in caplog.text
 
 
 @pytest.mark.parametrize('option', ['book-only', 'deposit', 'full'])

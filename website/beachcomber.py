@@ -174,7 +174,7 @@ def payment_forbidden_code(response):
     try:
         data = response.json()
     except ValueError:
-        return 'authentication_rejected'
+        return 'payment_http_forbidden_non_json'
     message = data.get('errorMsg') if isinstance(data, dict) else None
     if message == 'No return URL host is registered for this API key':
         return 'payment_return_host_unregistered'
