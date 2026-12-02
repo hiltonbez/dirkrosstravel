@@ -8,7 +8,7 @@
   {% set public_url = canonical_url(request.script_root ~ request.path) %}
   {% set measurement_id = analytics_measurement_id() %}
   {% if measurement_id %}
-  <script defer src="{{ url_for('static', filename='analytics.js') }}" data-measurement-id="{{ measurement_id }}" data-page-location="{{ public_url }}"></script>
+  <script defer src="{{ url_for('static', filename='analytics.js', v='2') }}" data-measurement-id="{{ measurement_id }}" data-page-location="{{ public_url }}"></script>
   {% endif %}
   {% set share_path %}{% block social_image %}{{ url_for('static', filename='images/mauritius-hero-1200.webp') }}{% endblock %}{% endset %}
   {% set sharing_image = canonical_image(share_path|trim) %}
@@ -29,9 +29,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css', v='2') }}">
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  {% if analytics_actions_enabled() and error is undefined %}
+  <script defer src="{{ url_for('static', filename='analytics-actions.js') }}" data-whatsapp-event-url="{{ analytics_event_url('whatsapp_click') }}"></script>
+  {% endif %}
   {% if request.endpoint in ('public.resort_finder', 'public.compare') %}<script defer src="{{ url_for('static', filename='planning.js') }}"></script>{% endif %}
 </head>
 <body>
+{% if analytics_event %}<iframe src="{{ analytics_event_url(analytics_event) }}" title="Website event" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>{% endif %}
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header"><div class="container header-inner">
   <a href="{{ url_for('public.home') }}" class="logo"><img src="{{ url_for('static', filename='images/dirk-ross-logo.jpg') }}" alt="Flight Centre Independent, Dirk Ross" width="240" height="82"></a>

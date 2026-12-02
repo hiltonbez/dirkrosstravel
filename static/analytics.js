@@ -1,6 +1,6 @@
 (() => {
-  const { measurementId, pageLocation } = document.currentScript.dataset;
-  const pageReferrer = document.referrer ? new URL(document.referrer).origin : '';
+  const { measurementId, pageLocation, eventName } = document.currentScript.dataset;
+  const pageReferrer = !eventName && document.referrer ? new URL(document.referrer).origin : '';
   window.dataLayer = window.dataLayer || [];
   function gtag() {
     window.dataLayer.push(arguments);
@@ -17,7 +17,11 @@
     page_referrer: pageReferrer,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    send_page_view: !eventName,
   });
+  if (eventName) {
+    gtag('event', eventName, { engagement_time_msec: 1 });
+  }
 
   const tag = document.createElement('script');
   tag.async = true;

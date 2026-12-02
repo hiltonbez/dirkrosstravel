@@ -9,6 +9,7 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
 
 from . import limiter
+from .analytics import production_host
 from .beachcomber import CITIES, SupplierError, build_quote_payload
 from .featured_offers import featured_offers
 from .holiday_collections import COLLECTIONS
@@ -383,6 +384,8 @@ def create_quote(data, previous=None):
                  result=result, expires=timestamp + timedelta(hours=1))
     db.session.add(item)
     db.session.commit()
+    if production_host():
+        session['analytics_quote_completed'] = item.id
     return redirect(url_for('public.quote_result', quote_id=item.id))
 
 
@@ -462,7 +465,12 @@ def quote_result(quote_id):
     quote = owned_quote(quote_id)
     checked = quote.created if quote.created.tzinfo else quote.created.replace(tzinfo=timezone.utc)
     checked = checked.astimezone(ZoneInfo('Africa/Johannesburg'))
+    analytics_event = None
+    if request.method == 'GET' and production_host() and session.get('analytics_quote_completed') == quote_id:
+        session.pop('analytics_quote_completed')
+        analytics_event = 'quote_checked'
     return render_template('quote.html', quote=quote, result=quote.result, checked=checked,
+                           analytics_event=analytics_event,
                            featured_option=available_quote_option(quote.result))
 
 
@@ -517,13 +525,16 @@ def contact():
         db.session.commit()
         session.pop('planning_brief', None)
         session.pop('comparison_codes', None)
+        if production_host():
+            session['analytics_enquiry_completed'] = True
         return redirect(url_for('public.enquiry_received'))
     return render_template('contact.html', values=values, planning_summary=planning_summary)
 
 
 @public.get('/enquiry-received')
 def enquiry_received():
-    return render_template('received.html')
+    completed = request.method == 'GET' and production_host() and session.pop('analytics_enquiry_completed', False)
+    return render_template('received.html', analytics_event='generate_lead' if completed else None)
 
 
 @public.get('/sitemap.xml')

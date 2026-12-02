@@ -361,6 +361,44 @@ def test_change_search_and_recheck_preserve_the_original_quote(app, client):
         assert {item.result['quoteRef'] for item in db.session.scalars(db.select(Quote))} == {'ORIGINAL', 'UPDATED'}
 
 
+def test_analytics_reports_only_successful_submissions_once(app, client):
+    origin = 'https://mauritiusholidaypackages.co.za'
+    event_origin = 'https://www.mauritiusholidaypackages.co.za'
+    app.extensions['beachcomber'].quote = Mock(return_value={'quoteRef': 'PRIVATE-QUOTE', 'roomOptions': []})
+
+    def submit(path, form, data):
+        page = client.get(form, base_url=origin)
+        token = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
+        return client.post(path, base_url=origin, headers={'Referer': origin + form},
+                           data={**data, 'csrf_token': token})
+
+    for event_name, response in (
+        ('quote_checked', submit('/quote', '/quote-search', valid_search())),
+        ('generate_lead', submit('/contact', '/contact', dict(name='Test Traveller',
+          email='test@example.test', message='Test enquiry for analytics.', consent='on'))),
+    ):
+        assert response.status_code == 302
+        landing = client.get(response.location, base_url=origin)
+        frame = re.search(r'<iframe src="' + re.escape(event_origin) + r'(/analytics-event/'
+                          + event_name + r'\?token=[^"]+)"', landing.text)[1]
+        assert 'sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"' in landing.text
+        assert 'data-measurement-id' not in landing.text
+        assert client.get(frame, base_url=origin).status_code == 404
+        event = client.get(frame, base_url=event_origin)
+        assert event.status_code == 200
+        assert f'frame-ancestors {origin};' in event.headers['Content-Security-Policy']
+        assert event.headers['Referrer-Policy'] == 'no-referrer'
+        assert event.headers['Cache-Control'] == 'no-store'
+        assert f'src="{origin}/static/analytics.js?v=2"' in event.text
+        assert f'data-event-name="{event_name}"' in event.text
+        assert 'PRIVATE-QUOTE' not in event.text and 'test@example.test' not in event.text
+        assert f'/analytics-event/{event_name}' not in client.get(response.location, base_url=origin).text
+    assert client.get('/analytics-event/quote_checked', base_url=event_origin).status_code == 404
+    assert client.get('/', base_url=event_origin).location == origin + '/'
+    assert '/analytics-event/generate_lead' not in submit('/contact', '/contact', {}).text
+    assert f'data-whatsapp-event-url="{event_origin}/analytics-event/whatsapp_click?' in client.get('/contact', base_url=origin).text
+
+
 def test_failed_recheck_returns_existing_quote(app, client):
     supplier = app.extensions['beachcomber']
     supplier.quote = Mock(side_effect=[{'quoteRef': 'SAVED', 'roomOptions': []}, SupplierError('Unavailable')])

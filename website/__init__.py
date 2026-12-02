@@ -71,24 +71,21 @@ def create_app(config=None):
     from .admin import admin
     from .payment_views import payment
     from .booking_views import booking
+    from .analytics import EVENT_ORIGIN, analytics, analytics_actions_enabled, analytics_event_url, analytics_measurement_id
     from .commands import register_commands
     app.register_blueprint(public)
     app.register_blueprint(admin)
     app.register_blueprint(payment)
     app.register_blueprint(booking)
+    app.register_blueprint(analytics)
     register_commands(app)
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)
-    from .seo import PUBLIC_HOST, breadcrumb_schema, canonical_image, canonical_redirect, canonical_url, public_metadata
-    for helper in (breadcrumb_schema, canonical_image, canonical_url, public_metadata):
+    from .seo import PUBLIC_HOST, PUBLIC_ORIGIN, breadcrumb_schema, canonical_image, canonical_redirect, canonical_url, public_metadata
+    for helper in (breadcrumb_schema, canonical_image, canonical_url, public_metadata,
+                   analytics_actions_enabled, analytics_event_url, analytics_measurement_id):
         app.add_template_global(helper)
     app.before_request(canonical_redirect)
-
-    @app.template_global()
-    def analytics_measurement_id():
-        if request.host.split(':', 1)[0].lower() == PUBLIC_HOST and public_metadata():
-            return 'G-EH495WBJR3'
-        return ''
 
     @login.user_loader
     def load_user(user_id):
@@ -146,17 +143,29 @@ def create_app(config=None):
         ):
             response.headers['Strict-Transport-Security'] = 'max-age=31536000'
         response.headers['X-Content-Type-Options'] = 'nosniff'
-        response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+        event_frame = request.endpoint == 'analytics.event' and response.status_code == 200
+        if not event_frame:
+            response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
         script_sources = "'self'"
         analytics_connections = ''
-        if response.status_code == 200 and response.mimetype == 'text/html' and analytics_measurement_id():
+        frame_ancestors = PUBLIC_ORIGIN if event_frame else "'self'"
+        if event_frame:
+            script_sources += f' {PUBLIC_ORIGIN}'
+        if response.status_code == 200 and response.mimetype == 'text/html' and (event_frame or analytics_measurement_id()):
             script_sources += ' https://www.googletagmanager.com'
             analytics_connections = " connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com;"
         response.headers['Content-Security-Policy'] = (
             f"default-src 'self'; img-src 'self' https: data:; script-src {script_sources};{analytics_connections}"
-            " style-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+            f" style-src 'self'; font-src 'self'; frame-ancestors {frame_ancestors}; base-uri 'self'; form-action 'self'"
         )
+        if event_frame:
+            response.headers['Content-Security-Policy'] += '; sandbox allow-scripts allow-same-origin'
+            response.headers['Cache-Control'] = 'no-store'
+            response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+            response.headers['Referrer-Policy'] = 'no-referrer'
+        elif response.mimetype == 'text/html' and analytics_actions_enabled():
+            response.headers['Content-Security-Policy'] += f"; frame-src 'self' {EVENT_ORIGIN}"
         if '/admin' in request.path or '/quote' in request.path or request.path.startswith(('/resort-finder', '/contact', '/compare')):
             response.headers['Cache-Control'] = 'no-store'
         if (request.endpoint == 'static' and response.status_code in (200, 206, 304)

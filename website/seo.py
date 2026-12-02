@@ -34,7 +34,7 @@ def canonical_image(path):
 
 
 def canonical_redirect():
-    if request.method not in ('GET', 'HEAD'):
+    if request.method not in ('GET', 'HEAD') or request.endpoint == 'analytics.event':
         return None
     path = request.path
     if request.url_rule is None and path.endswith('/') and path != '/':
