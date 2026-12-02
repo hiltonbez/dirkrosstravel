@@ -3,6 +3,7 @@
 {% block content %}
 <section class="container page-heading">
   <h1>Find your holiday</h1>
+  {% if room_options_quote %}<p><a class="button secondary" href="{{ url_for('public.quote_result', quote_id=room_options_quote.id, _anchor='room-options') }}">Back to Room Options</a></p>{% endif %}
   {% if from_finder %}
   <p>Review the details from your shortlist. Add any missing dates and each child’s age or infant’s birth date before checking prices.</p>
   {% if confirm_departure %}<p>Select a supported departure city for flights. Johannesburg is shown by default. You can also choose Resort only.</p>{% endif %}

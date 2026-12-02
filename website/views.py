@@ -469,7 +469,8 @@ def quote_result(quote_id):
 @public.get('/quotes/<quote_id>/edit')
 def quote_edit(quote_id):
     quote = owned_quote(quote_id, allow_expired=True)
-    return render_template('search.html', resorts=db.session.scalars(resorts_query()).all(), cities=CITIES, values=quote.request)
+    return render_template('search.html', resorts=db.session.scalars(resorts_query()).all(), cities=CITIES,
+                           values=quote.request, room_options_quote=None if quote_expired(quote) else quote)
 
 
 @public.post('/quotes/<quote_id>/recheck')

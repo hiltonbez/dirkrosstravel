@@ -336,13 +336,19 @@ def test_change_search_and_recheck_preserve_the_original_quote(app, client):
     supplier = app.extensions['beachcomber']
     supplier.quote = Mock(side_effect=[{'quoteRef': 'ORIGINAL', 'roomOptions': [room('Superior Room', 35000)]},
                                        {'quoteRef': 'UPDATED', 'roomOptions': [room('New Room', 30000), room('Superior Room', 36250)]}])
-    trip = {**valid_search(), 'departureCity': 'DURBAN', 'flightCabin': 'Business'}
+    infant_birthday = (datetime.now().date() - timedelta(days=180)).isoformat()
+    trip = {**valid_search(), 'departureCity': 'DURBAN', 'flightCabin': 'Business',
+            'nbrChildren': '1', 'childAge1': '7', 'nbrInfants': '1', 'infantDOB1': infant_birthday}
     location = client.post('/quote', data={**trip, 'csrf_token': csrf(client, '/quote-search')}).location
     original = client.get(location)
-    assert 'Change search' in original.text and 'Flights requested from Durban' in original.text
+    assert 'Change Search' in original.text and 'Flights requested from Durban' in original.text
     edit = client.get(location + '/edit')
     assert 'value="DURBAN" selected' in edit.text and '<option selected>Business</option>' in edit.text
     assert trip['dateDeparture'] in edit.text
+    assert 'name="childAge1" type="number" min="2" max="17" value="7"' in edit.text
+    assert f'name="infantDOB1" type="date" value="{infant_birthday}"' in edit.text
+    assert 'href="' + location + '#room-options">Back to Room Options' in edit.text
+    assert 'id="room-options"' in original.text
     assert app.test_client().get(location + '/edit').status_code == 404
     assert client.post(location + '/recheck').status_code == 400
     refreshed = client.post(location + '/recheck', data={'csrf_token': csrf(client, location), 'hotelCode': 'VIC'},

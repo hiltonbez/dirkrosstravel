@@ -50,7 +50,9 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
 
     def submit(action, page, data, follow=True):
         csrf = re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1]
-        return client.post(path + '/booking/' + action, data={**data, 'csrf_token': csrf}, follow_redirects=follow)
+        revision = re.search(r'name="room_revision" value="([^"]+)"', page.text)
+        fields = {'room_revision': revision[1]} if revision else {}
+        return client.post(path + '/booking/' + action, data={**fields, **data, 'csrf_token': csrf}, follow_redirects=follow)
 
     quote = client.get(path)
     assert 'Itinerary included in this quote' in quote.text and 'SA190 / SA191' in quote.text
@@ -73,6 +75,12 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
     travellers = submit('start', quote, {'room': '0'})
     assert 'Traveller details' in travellers.text and 'internal-passenger' not in travellers.text
     fields = {'psName-0': 'Alex', 'psSurname-0': 'Sample', 'psDOB-0': '1990-01-01', 'psTitle-0': 'Mr', 'psGender-0': 'M'}
+    if outcome == 'paid':
+        saved = submit('room-options', travellers, {**fields, 'back_from': 'passengers'}, follow=False)
+        assert saved.location == path + '#room-options'
+        assert '1990-01-01' not in client.get(path).text
+        travellers = submit('start', quote, {'room': '0'})
+        assert 'value="Alex"' in travellers.text and 'value="1990-01-01"' in travellers.text
     assert submit('passengers', travellers, {**fields, 'psDOB-0': returning.isoformat()}).status_code == 400
     assert post.call_count == 1
     meals = submit('passengers', travellers, fields)
@@ -126,6 +134,7 @@ def test_booking_review_uses_owned_quote_and_supplier_references(app, outcome):
         return
 
     assert 'Booking confirmed' in booked.text and '33000.25' in booked.text and '6000.00' in booked.text
+    assert 'Back to Room Options' not in booked.text
     assert 'follow the booking email for the balance and its deadline' in booked.text
     assert contact['emailAddress'] not in booked.text
     post.reset_mock(side_effect=True)
@@ -181,3 +190,46 @@ def test_quote_flight_lookup_uses_original_token_and_preserves_included_flights(
         assert quote['flight_options'] == (None if fails else {'current': [included], 'alternatives': [[{'flightRefNr': 'SA190'}]]})
     else:
         assert client.post.call_count == 1 and 'flight_options' not in quote
+
+
+def test_switching_rooms_keeps_draft_and_ignores_old_forms(app):
+    rooms = [{'roomObjRef': label, 'roomStatus': 'Currently Available', 'accomProductName': label}
+             for label in ('Garden Room', 'Ocean Room')]
+    with app.app_context():
+        db.session.add(Quote(id='room-choice', owner='owner', expires=now() + timedelta(hours=1),
+                             request={'nbrAdults': '1', 'dateDeparture': (date.today() + timedelta(days=30)).isoformat()},
+                             result={'public_booking': True, 'quoteRef': 'supplier-quote', 'roomOptions': rooms}))
+        db.session.commit()
+    supplier = Mock(side_effect=[
+        {'passengers': [{'psObjRefName': 'original-pax', 'psReqPaxRef': '1'}]},
+        {'passengers': [{'psObjRefName': 'new-pax', 'psReqPaxRef': '2'}]},
+        {'mealPlans': [{'mealPlanObjRef': 'new-plan', 'mealPlanDesc': 'Half board'}]},
+    ])
+    app.extensions['beachcomber'] = Mock(post=supplier)
+    client = app.test_client()
+    base = '/quotes/room-choice'
+    with client.session_transaction() as session:
+        session['quote_owner'] = 'owner'
+
+    def submit(action, page, **data):
+        return client.post(f'{base}/booking/{action}', data={
+            'csrf_token': re.search(r'name="csrf_token" value="([^"]+)"', page.text)[1],
+            **data,
+        }, follow_redirects=True)
+
+    quote = client.get(base)
+    first = submit('start', quote, room='0')
+    old_revision = re.search(r'name="room_revision" value="([^"]+)"', first.text)[1]
+    options = submit('room-options', first, room_revision=old_revision, back_from='passengers',
+                     **{'psName-0': 'Alex', 'psDOB-0': '1990-01-01'})
+    second = submit('start', options, room='1')
+    assert 'Ocean Room' in second.text and 'value="Alex"' in second.text and 'value="1990-01-01"' in second.text
+    assert supplier.call_args.args[1]['accomObjRef'] == 'Ocean Room'
+    assert submit('passengers', first, room_revision=old_revision).status_code == 200
+    assert supplier.call_count == 2
+    current_revision = re.search(r'name="room_revision" value="([^"]+)"', second.text)[1]
+    response = submit('passengers', second, room_revision=current_revision, **{
+        'psName-0': 'Alex', 'psSurname-0': 'Sample', 'psDOB-0': '1990-01-01', 'psTitle-0': 'Mr', 'psGender-0': 'M',
+    })
+    assert 'Choose a meal plan' in response.text
+    assert supplier.call_args.args[1]['passengers'][0]['psObjRefName'] == 'new-pax'

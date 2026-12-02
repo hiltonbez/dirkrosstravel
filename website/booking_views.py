@@ -4,6 +4,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import re
+from uuid import uuid4
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
@@ -17,6 +18,7 @@ from .views import owned_quote, quote_expired
 
 
 booking = Blueprint('booking', __name__, url_prefix='/quotes/<quote_id>/booking')
+EDITABLE_STEPS = ('passengers', 'meals', 'review')
 
 
 def booking_quote(quote_id, *, allow_expired=False):
@@ -34,6 +36,20 @@ def booking_page(quote, step, **values):
 
 def return_to_booking(quote_id):
     return redirect(url_for('booking.review', quote_id=quote_id), code=303)
+
+
+def room_options(quote_id):
+    return redirect(url_for('public.quote_result', quote_id=quote_id, _anchor='room-options'), code=303)
+
+
+def same_room_draft(journey):
+    return (request.form.get('room_revision') or None) == journey.details.get('room_revision')
+
+
+def traveller_values(form, count):
+    lengths = {'psName': 80, 'psSurname': 80, 'psDOB': 10, 'psTitle': 6, 'psGender': 1}
+    return {f'{field}-{index}': form.get(f'{field}-{index}', '').strip()[:limit]
+            for index in range(count) for field, limit in lengths.items()}
 
 
 def supplier(path, payload):
@@ -90,25 +106,40 @@ def passenger_details(quote, passengers, form):
 @limiter.limit('8 per minute')
 def start(quote_id):
     quote = booking_quote(quote_id)
-    if db.session.get(BookingJourney, quote_id):
+    journey = db.session.get(BookingJourney, quote_id)
+    if journey and journey.phase not in EDITABLE_STEPS:
         return return_to_booking(quote_id)
     room = selected(quote.result.get('roomOptions', []), request.form.get('room'))
     reference = room.get('roomObjRef')
     if not reference or room.get('roomStatus') != 'Currently Available':
         abort(400, description='Choose an available room.')
     refs = {'quoteRequestObjRef': quote.result['quoteRef'], 'accomObjRef': reference}
+    previous_step, previous_details = (journey.phase, journey.details) if journey else (None, {})
+    if journey:
+        if previous_details['refs']['accomObjRef'] == reference:
+            return return_to_booking(quote_id)
+        if not transition(journey, previous_step, 'selecting_room', previous_details):
+            return return_to_booking(quote_id)
     try:
         passengers = supplier('/getPassengers', refs).get('passengers')
         if (not isinstance(passengers, list) or len(passengers) != sum(party(quote).values())
                 or any(not isinstance(p, dict) or not p.get('psObjRefName') or not p.get('psReqPaxRef') for p in passengers)):
             raise SupplierError('Beachcomber returned incomplete traveller details.')
     except SupplierError:
+        if journey:
+            transition(journey, 'selecting_room', previous_step, previous_details)
         flash('We could not load the traveller details. Try again or ask Dirk about the quote.', 'error')
-        return redirect(url_for('public.quote_result', quote_id=quote_id), code=303)
+        return room_options(quote_id)
     # Keep supplier references and any offer flags server-side. The user supplies the personal details.
     fields = ('psObjRefName', 'psReqPaxRef', 'psIsBride', 'psIsGroom', 'psWeddingDate')
     details = {'refs': refs, 'room_name': room.get('accomProductName', 'Room option'),
+               'room_revision': uuid4().hex,
+               'traveller_values': previous_details.get('traveller_values', {}),
+               'contact_values': previous_details.get('contact_values', {}),
                'passengers': [{field: passenger[field] for field in fields if field in passenger} for passenger in passengers]}
+    if journey:
+        transition(journey, 'selecting_room', 'passengers', details)
+        return return_to_booking(quote_id)
     db.session.add(BookingJourney(quote_id=quote_id, phase='passengers', details=details))
     try:
         db.session.commit()
@@ -128,9 +159,10 @@ def load_journey(quote_id, *, allow_after_booking=False):
 
 
 def transition(journey, expected, next_phase, details):
-    claim = db.session.execute(BookingJourney.__table__.update().where(
-        BookingJourney.quote_id == journey.quote_id, BookingJourney.phase == expected,
-    ).values(phase=next_phase, details=details))
+    update = BookingJourney.__table__.update().where(
+        BookingJourney.quote_id == journey.quote_id, BookingJourney.phase == expected)
+    update = update.where(BookingJourney.details['room_revision'].as_string() == journey.details.get('room_revision'))
+    claim = db.session.execute(update.values(phase=next_phase, details=details))
     changed = claim.rowcount == 1
     db.session.commit()
     return changed
@@ -146,11 +178,29 @@ def review(quote_id):
                         expired=quote_expired(quote), can_check=attempt is not None and status_check_window_open(attempt))
 
 
+@booking.post('/room-options')
+@limiter.limit('8 per minute')
+def back_to_rooms(quote_id):
+    _, journey = load_journey(quote_id)
+    step = journey.phase
+    if step not in EDITABLE_STEPS or not same_room_draft(journey) or request.form.get('back_from') != step:
+        return return_to_booking(quote_id)
+    details = journey.details
+    if step == 'passengers':
+        details = {**details, 'traveller_values': traveller_values(request.form, len(details['passengers']))}
+    elif step == 'review':
+        lengths = {'firstname': 80, 'surname': 80, 'emailAddress': 254, 'mobilePhone': 25}
+        details = {**details, 'contact_values': {key: value[:lengths[key]]
+                                                  for key, value in contact_fields(request.form).items()}}
+    details = {**details, 'room_revision': uuid4().hex}
+    return room_options(quote_id) if transition(journey, step, step, details) else return_to_booking(quote_id)
+
+
 @booking.post('/passengers')
 @limiter.limit('8 per minute')
 def passengers(quote_id):
     quote, journey = load_journey(quote_id)
-    if journey.phase != 'passengers':
+    if journey.phase != 'passengers' or not same_room_draft(journey):
         return return_to_booking(quote_id)
     details = journey.details
     try:
@@ -158,6 +208,7 @@ def passengers(quote_id):
     except ValueError as exc:
         flash(str(exc), 'error')
         return booking_page(quote, 'passengers', details=details, values=request.form), 400
+    details = {**details, 'traveller_values': traveller_values(request.form, len(people))}
     if not transition(journey, 'passengers', 'saving', details):
         return return_to_booking(quote_id)
     try:
@@ -177,7 +228,7 @@ def passengers(quote_id):
 @limiter.limit('8 per minute')
 def meal_plan(quote_id):
     quote, journey = load_journey(quote_id)
-    if journey.phase != 'meals':
+    if journey.phase != 'meals' or not same_room_draft(journey):
         return return_to_booking(quote_id)
     details = journey.details
     plan = selected(details['plans'], request.form.get('plan'))
@@ -218,8 +269,12 @@ def summary_total(summary):
     return None
 
 
+def contact_fields(form):
+    return {field: form.get(field, '').strip() for field in ('firstname', 'surname', 'emailAddress', 'mobilePhone')}
+
+
 def booking_contact(form):
-    contact = {field: form.get(field, '').strip() for field in ('firstname', 'surname', 'emailAddress', 'mobilePhone')}
+    contact = contact_fields(form)
     if any(not contact[field] or len(contact[field]) > 80 or any(char.isnumeric() for char in contact[field])
            for field in ('firstname', 'surname')):
         raise ValueError('Enter your first name and surname.')
@@ -234,7 +289,7 @@ def booking_contact(form):
 @limiter.limit('5 per minute')
 def confirm(quote_id):
     quote, journey = load_journey(quote_id)
-    if journey.phase != 'review':
+    if journey.phase != 'review' or not same_room_draft(journey):
         return return_to_booking(quote_id)
     details = journey.details
     if not details.get('package_total'):
@@ -248,6 +303,7 @@ def confirm(quote_id):
     except ValueError as exc:
         flash(str(exc), 'error')
         return booking_page(quote, 'review', details=details, values=request.form), 400
+    details = {**details, 'contact_values': contact}
     if not transition(journey, 'review', 'rechecking', details):
         return return_to_booking(quote_id)
     try:
