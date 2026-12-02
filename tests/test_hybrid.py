@@ -169,8 +169,8 @@ def test_flights_guide_prefills_departure_and_appears_in_sitemap(hybrid):
 
 
 def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hybrid):
-    departure = (date.today() + timedelta(days=30)).isoformat()
-    returning = (date.today() + timedelta(days=37)).isoformat()
+    departure = (date.today() + timedelta(days=49)).isoformat()
+    returning = (date.today() + timedelta(days=56)).isoformat()
     offer = dict(key='test', label='School holidays', departure=departure, returning=returning, dates='Selected dates')
     supplier = Mock()
     quote = {
@@ -183,17 +183,24 @@ def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hy
     def check_quote(values):
         if values['hotelCode'] == 'VIC':
             raise SupplierError('No offer for those dates', 'supplier_rejected')
+        if values['hotelCode'] == 'SHA':
+            room = quote['roomOptions'][0]
+            return {**quote, 'roomOptions': [{**room, 'packages': [
+                {'packageDesc': 'Half board', 'packagePriceZARFrom': 40000, 'pricePerPersonZARFrom': 20000},
+                {'packageDesc': 'All-Inclusive', 'packagePriceZARFrom': 42000, 'pricePerPersonZARFrom': 21000},
+            ]}]}
         return quote
 
     supplier.quote.side_effect = check_quote
     with patch('website.featured_offers.travel_dates', return_value=[offer]), hybrid.app_context():
         assert refresh_offers(supplier) == 3
-        assert [call.args[0]['hotelCode'] for call in supplier.quote.call_args_list] == ['MAU', 'VIC', 'TAB', 'CAN']
+        assert [call.args[0]['hotelCode'] for call in supplier.quote.call_args_list] == ['VIC', 'MAU', 'SHA', 'TAB']
         supplier.reset_mock()
         client = hybrid.test_client()
         for path in ('/', '/packages', '/packages/seasonal-specials'):
             page = client.get(path).text
             assert page.count('total for 2 adults') == 3
+            assert page.count('>Check my dates</a>') == 3 and 'All-Inclusive</li>' in page
             assert 'R 42 000.00' in page and 'Transfers included' in page
             assert f'dateDeparture={departure}' in page
             schemas = [json.loads(block) for block in re.findall(

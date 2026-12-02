@@ -53,7 +53,7 @@ def positive_price(value):
     return amount if math.isfinite(amount) and amount > 0 else None
 
 
-def summarise(result, offer=None):
+def summarise(result, offer=None, *, all_inclusive=False):
     if offer and (str(result.get('travelFromDate', ''))[:10] != offer['departure']
                   or str(result.get('travelToDate', ''))[:10] != offer['returning']):
         return dict(status='unavailable', message='Supplier dates need confirmation. Ask Dirk to check this holiday.')
@@ -67,12 +67,15 @@ def summarise(result, offer=None):
         if any(word in status.lower() for word in ('unavailable', 'sold out', 'closed', 'not available')):
             continue
         for package in room.get('packages', []):
+            meal = str(package.get('packageDesc') or 'Confirm meal plan')
+            if all_inclusive and 'all inclusive' not in meal.lower().replace('-', ' '):
+                continue
             total = positive_price(package.get('packagePriceZARFrom'))
             person = positive_price(package.get('pricePerPersonZARFrom'))
             if total is None or person is None or abs(total - person * 2) > 2:
                 continue
             options.append(dict(total=total, person=person, room=str(room.get('accomProductName', 'Room option')),
-                                meal=str(package.get('packageDesc', 'Confirm meal plan')), availability=status))
+                                meal=meal, availability=status))
     if not options:
         return dict(status='unavailable', message='No suitable priced room returned. Ask Dirk to check alternatives.')
     transfers = result.get('includeTransfers')
