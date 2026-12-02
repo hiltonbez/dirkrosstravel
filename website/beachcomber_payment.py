@@ -2,7 +2,7 @@
 
 import re
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .beachcomber import SupplierError
 
@@ -16,13 +16,21 @@ def payable_amount(value):
     return isinstance(value, str) and re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', value) is not None and Decimal(value) > 0
 
 
-def valid_checkout_url(value, host='secure.peachpayments.com'):
+def valid_checkout_url(value, host='secure.peachpayments.com', checkout_id=None):
     if not isinstance(value, str) or any(character.isspace() for character in value):
         return False
     try:
         url = urlsplit(value)
-        return (url.scheme == 'https' and url.netloc.lower() in (host, host + ':443')
-                and url.path.startswith('/checkout/') and len(url.path) > len('/checkout/'))
+        if url.scheme != 'https' or url.netloc.lower() not in (host, host + ':443') or url.fragment:
+            return False
+        if host == 'testsecure.peachpayments.com' and url.path in ('/checkout', '/checkout/'):
+            params = parse_qs(url.query, keep_blank_values=True, max_num_fields=2)
+            plugins = params.get('plugin', [])
+            return (bool(checkout_id) and params.get('checkoutId') == [checkout_id]
+                    and bool(re.fullmatch(r'[A-Za-z0-9_.-]+', checkout_id))
+                    and params.keys() <= {'checkoutId', 'plugin'}
+                    and (not plugins or len(plugins) == 1 and bool(re.fullmatch(r'[A-Za-z0-9_.-]+', plugins[0]))))
+        return url.path.startswith('/checkout/') and len(url.path) > len('/checkout/')
     except ValueError:
         return False
 
@@ -64,11 +72,13 @@ class HostedPayment:
             **contact, 'bookingNumber': self.reference, 'bookingSurname': booking_surname,
             'amount': self.amount, 'returnUrl': return_url,
         }, flow_token=self.flow_token)
-        if not self._matches(result) or not valid_checkout_url(result.get('redirectUrl'), self.checkout_host):
+        if not self._matches(result):
             raise SupplierError('Beachcomber returned an unexpected checkout response.', 'invalid_checkout')
         checkout_id = result.get('checkoutId')
         if not isinstance(checkout_id, str) or not checkout_id.strip():
             raise SupplierError('Beachcomber returned an incomplete checkout response.', 'invalid_checkout')
+        if not valid_checkout_url(result.get('redirectUrl'), self.checkout_host, checkout_id):
+            raise SupplierError('Beachcomber returned an unexpected checkout response.', 'invalid_checkout')
         self.checkout_id = checkout_id
         return result['redirectUrl']
 

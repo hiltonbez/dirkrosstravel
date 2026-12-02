@@ -134,7 +134,9 @@ def test_sandbox_book_and_pay_sequence(option, tmp_path, monkeypatch, capsys):
         '/getPassengers': {'passengers': [{'psObjRefName': 'pax', 'psReqPaxRef': 'pax-ref', 'psAge': 30}]},
         '/setPassengers': {'mealPlans': [{'mealPlanDesc': 'Half board', 'mealPlanObjRef': 'meal'}]},
         '/getSummary': {}, '/createBooking': BOOKING,
-        '/initiatePayment': {**identity, 'redirectUrl': CHECKOUT_URL.replace('secure.', 'testsecure.'), 'checkoutId': 'attempt-one'},
+        '/initiatePayment': {**identity, 'redirectUrl':
+                             'https://testsecure.peachpayments.com/checkout?checkoutId=attempt-one&plugin=hosted',
+                             'checkoutId': 'attempt-one'},
         '/getPaymentStatus': {**identity, 'status': 'Successful'},
     }
     post = Mock(side_effect=lambda path, *_, **__: responses[path])
