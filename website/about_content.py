@@ -56,11 +56,9 @@ Online resort searches on this site cover Beachcomber Mauritius. Other travel id
 4. **I help arrange your booking.** We review the inclusions, conditions and next steps before you commit.
 5. **Travel with a point of contact.** We discuss who to contact if you need assistance along the way.
 """,
-    'about_travel': """## A few moments from my own travels
+    'about_travel': """## My Beachcomber Trips in Mauritius
 
-These are my photographs, not a collection of stock holiday images. They bring a little of the person behind the travel advice onto the page: island sunsets, waterfront walks and time away from the everyday.
-
-Every trip adds another story. When we talk about your holiday, I want to hear what you would love your own story to look like.
+I’ve personally visited all eight Beachcomber resorts in Mauritius. I can tell you from experience how each one feels and help you choose the resort that suits the way you like to travel.
 """,
     'about_final': """## Let's start with your holiday ideas.
 
