@@ -247,6 +247,45 @@ def test_supplier_token_cache_headers_and_quote_mapping():
     assert 'verify' not in transport.post.call_args.kwargs
 
 
+@pytest.mark.parametrize('flight_response', [None, {'currFlights': [{'flightRefNr': 'MK852'}]},
+                                           {'currFlights': [{'flightRefNr': 'MK852'}],
+                                            'altFlights': [[{'flightRefNr': 'SA190'}]]}])
+def test_customer_quote_uses_key_only_and_displays_supplier_flights(app, client, flight_response):
+    app.config['SELF_SERVICE_BOOKING'] = False
+    transport = Mock()
+    result = response({'quoteRef': 'QUOTE', 'roomOptions': [{'roomStatus': 'Currently Available'}]})
+    retry = response({'errorMsg': 'There was an error generating your quote, please search again.'})
+    transport.post.side_effect = [result, response(flight_response)] if flight_response else [retry, result]
+    supplier = BeachcomberClient('TEST-KEY', transport=transport)
+    app.extensions['beachcomber'] = supplier
+    data = valid_search()
+    if flight_response is None:
+        data['includeAir'] = 'off'
+        data.pop('departureCity')
+    data['csrf_token'] = csrf(client, '/quote-search')
+    html = client.post('/quote', data=data, follow_redirects=True)
+    assert html.status_code == 200
+    calls = transport.post.call_args_list
+    assert [call.args[0].rsplit('/', 1)[-1] for call in calls] == [
+        'getQuote', 'getFlights' if flight_response else 'getQuote',
+    ]
+    for call in calls:
+        assert call.kwargs['headers']['BeachcomberKey'] == 'TEST-KEY'
+        assert 'Beachcombertoken' not in call.kwargs['headers']
+        assert 'requestToken' not in call.kwargs['json']
+    if flight_response:
+        assert 'Itinerary included in this quote' in html.text and 'MK852' in html.text
+        if flight_response.get('altFlights'):
+            assert 'Alternative itineraries' in html.text and 'SA190' in html.text
+        else:
+            assert 'No alternative itineraries were returned for these dates.' in html.text
+    else:
+        assert calls[0].kwargs['json']['includeAir'] == 'false'
+        assert calls[0].kwargs['json']['departureCity'] == 'JOHANNESBURG'
+        assert 'Resort only' in html.text and 'id="flight-options"' not in html.text
+    assert 'Continue to booking' not in html.text
+
+
 @pytest.mark.parametrize('data,ok', [({'errorMsg': 'failure'}, True), ({'message': 'failure'}, False)])
 def test_supplier_http_and_application_errors(data, ok):
     transport = Mock()

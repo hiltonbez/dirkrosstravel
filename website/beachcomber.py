@@ -90,9 +90,11 @@ class BeachcomberClient:
         except ValueError as exc:
             api_event(path, trace_id, started, 'invalid_json', status)
             raise SupplierError('Beachcomber returned an unreadable response. Please try again.', 'invalid_json', status, trace_id) from exc
-        if not response.ok or (isinstance(data, dict) and data.get('errorMsg')):
-            api_event(path, trace_id, started, 'supplier_rejected', status)
-            raise SupplierError('Beachcomber could not complete this search. Please adjust your dates or contact Dirk.', 'supplier_rejected', status, trace_id)
+        if isinstance(data, dict) and data.get('errorMsg'):
+            retryable = path == '/getQuote' and data.get('errorMsg') == 'There was an error generating your quote, please search again.'
+            code = 'quote_retry_requested' if retryable else 'supplier_rejected'
+            api_event(path, trace_id, started, code, status)
+            raise SupplierError('Beachcomber could not complete this search. Please adjust your dates or contact Dirk.', code, status, trace_id)
         api_event(path, trace_id, started, 'ok', status)
         return data
 
@@ -118,16 +120,28 @@ class BeachcomberClient:
             self._token, self._token_until = result['userToken'], time.monotonic() + min(seconds - 60, 43140)
             return self._token
 
-    def quote(self, data, *, include_flight_options=False):
+    def quote(self, data, *, include_flight_options=False, customer=False):
         payload = build_quote_payload(data)
-        payload['requestToken'] = self.token()
+        if customer:
+            payload.pop('requestToken')
+        else:
+            payload['requestToken'] = self.token()
         return self._quote_result(payload, include_flight_options=include_flight_options)
 
     def public_quote(self, data):
-        return self._quote_result(build_quote_payload(data), public_booking=True, include_flight_options=True)
+        payload = build_quote_payload(data)
+        payload.pop('requestToken')
+        return self._quote_result(payload, public_booking=True, include_flight_options=True)
 
     def _quote_result(self, payload, *, public_booking=False, include_flight_options=False):
-        result = self.post('/getQuote', payload)
+        started = time.monotonic()
+        try:
+            result = self.post('/getQuote', payload)
+        except SupplierError as exc:
+            # Leave time for the retry and the flight lookup under Gunicorn's request timeout.
+            if exc.code != 'quote_retry_requested' or time.monotonic() - started >= 15:
+                raise
+            result = self.post('/getQuote', payload)
         if not isinstance(result, dict) or not result.get('quoteRef') or not isinstance(result.get('roomOptions', []), list):
             raise SupplierError('Beachcomber returned an incomplete quote. Please try again.')
         for room in result.get('roomOptions', []):
@@ -147,7 +161,7 @@ class BeachcomberClient:
         if include_flight_options and payload['includeAir'] == 'true' and quote.get('roomOptions'):
             try:
                 options = self.post('/getFlights', {'quoteRequestObjRef': quote['quoteRef']},
-                                    flow_token=payload['requestToken'])
+                                    flow_token=payload.get('requestToken'))
             except SupplierError:
                 options = None
             quote['flight_options'] = flight_options(options)
@@ -155,7 +169,14 @@ class BeachcomberClient:
 
 
 def flight_options(options):
-    if not isinstance(options, dict) or not isinstance(options.get('altFlights'), list):
+    if not isinstance(options, dict):
+        return None
+    alternatives = options.get('altFlights')
+    if alternatives is None:
+        if not isinstance(options.get('currFlights'), list):
+            return None
+        alternatives = []
+    if not isinstance(alternatives, list):
         return None
     fields = ('fromArpt', 'fromArptCode', 'toArpt', 'toArptCode', 'cabin', 'carrier', 'operatingCarrier',
               'flightRefNr', 'depDateTime', 'arrDateTime', 'priceDiffZAR')
@@ -167,7 +188,7 @@ def flight_options(options):
                  if key in fields and isinstance(value, (str, int, float))} for flight in items]
 
     return {'current': segments(options.get('currFlights')),
-            'alternatives': [itinerary for option in options['altFlights'] if (itinerary := segments(option))]}
+            'alternatives': [itinerary for option in alternatives if (itinerary := segments(option))]}
 
 
 def payment_forbidden_code(response):
@@ -206,20 +227,22 @@ def build_quote_payload(data, today=None):
         raise ValueError('Departure must be at least 10 days from today.')
     if not 1 <= (returning - departure).days <= 60:
         raise ValueError('Your return date must be 1 to 60 days after departure.')
-    if data.get('departureCity') not in CITIES:
+    include_air = data.get('includeAir') in ('on', 'true', True)
+    city = data.get('departureCity')
+    if include_air and city not in CITIES:
         raise ValueError('Please select a departure city.')
     adults = integer(data, 'nbrAdults', 1, 6)
     children = integer(data, 'nbrChildren', 0, 4)
     infants = integer(data, 'nbrInfants', 0, 2)
     if infants > adults:
         raise ValueError('Each infant must travel with an adult.')
-    cabin = data.get('flightCabin', 'Cheapest')
-    airline = data.get('flightAdvanced', 'All Airlines')
+    cabin = data.get('flightCabin', 'Cheapest') if include_air else 'Cheapest'
+    airline = data.get('flightAdvanced', 'All Airlines') if include_air else 'All Airlines'
     if cabin not in {'Cheapest', 'Economy', 'Business'} or airline not in {'All Airlines', 'MK Only', 'SAA Only'}:
         raise ValueError('Please select a valid airline and cabin.')
     payload = dict(hotelCode=data['hotelCode'], dateDeparture=f'{departure}T00:00:00',
-                   dateReturn=f'{returning}T00:00:00', includeAir='true' if data.get('includeAir') in ('on', 'true', True) else 'false',
-                   departureCity=data['departureCity'], flightAdvanced=airline, flightCabin=cabin,
+                   dateReturn=f'{returning}T00:00:00', includeAir='true' if include_air else 'false',
+                   departureCity=city if city in CITIES else CITIES[0], flightAdvanced=airline, flightCabin=cabin,
                    nbrAdults=str(adults), nbrChildren=str(children), nbrInfants=str(infants), requestToken='',
                    weddingDate='', honeymoonRates='false', weddingRates='false', repeaterRates='false')
     for flag in ('honeymoonRates', 'weddingRates', 'repeaterRates'):

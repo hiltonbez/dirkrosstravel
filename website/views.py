@@ -380,7 +380,7 @@ def create_quote(data, previous=None):
     try:
         client = current_app.extensions['beachcomber']
         result = (client.public_quote(data) if current_app.config['SELF_SERVICE_BOOKING']
-                  else client.quote(data, include_flight_options=True))
+                  else client.quote(data, include_flight_options=True, customer=True))
     except SupplierError:
         if previous is not None:
             flash('Beachcomber could not recheck this price. You can change the search or try again shortly.', 'error')
