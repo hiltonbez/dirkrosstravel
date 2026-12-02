@@ -71,6 +71,9 @@ def test_public_seo_contract_and_redirects(hybrid):
         db.session.commit()
     home = client.get('/', base_url=origin).text
     assert 'fetchpriority="high"' in home and 'mauritius-hero-800.webp' in home
+    hero_image = client.get('/static/images/mauritius-hero-800.webp')
+    assert hero_image.mimetype == 'image/webp'
+    assert hero_image.cache_control.public and hero_image.cache_control.max_age == 3600
     assert 'name="google-site-verification" content="test-verification-token"' in home
     assert 'planning.js' not in home and 'planning.js' in client.get('/resort-finder').text
     assert '"@type": "TravelAgency"' in home and '"@type": "WebSite"' in home

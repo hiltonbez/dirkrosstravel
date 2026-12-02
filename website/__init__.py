@@ -1,6 +1,7 @@
 import os
 import secrets
 import math
+import mimetypes
 from html import unescape
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -22,6 +23,7 @@ from .beachcomber import BeachcomberClient
 from .models import Page, Setting, User, db
 
 truststore.inject_into_ssl()
+mimetypes.add_type('image/webp', '.webp')
 
 ROOT = Path(__file__).resolve().parent.parent
 limiter = Limiter(key_func=get_remote_address, default_limits=['300 per hour'], storage_uri='memory://')
@@ -139,6 +141,14 @@ def create_app(config=None):
         response.headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' https: data:; script-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
         if '/admin' in request.path or '/quote' in request.path or request.path.startswith(('/resort-finder', '/contact', '/compare')):
             response.headers['Cache-Control'] = 'no-store'
+        if (request.endpoint == 'static' and response.status_code in (200, 206, 304)
+                and request.view_args['filename'] in {
+                    'images/mauritius-hero-800.webp',
+                    'images/mauritius-hero-1200.webp',
+                    'images/mauritius-hero-1672.webp',
+                }):
+            response.headers['Cache-Control'] = 'public, max-age=3600'
+            response.vary.discard('Cookie')
         if '/admin' in request.path or '/quote' in request.path or request.path in ('/resort-finder/results', '/contact', '/enquiry-received') or (request.path == '/compare' and request.args):
             response.headers['X-Robots-Tag'] = 'noindex, nofollow'
         return response
