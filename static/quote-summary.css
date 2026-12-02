@@ -1,3 +1,6 @@
+.quote-result-page { overflow-wrap: anywhere; }
+.quote-itinerary-label { display: none; }
+
 .quote-summary {
   padding: clamp(20px, 4vw, 38px);
   background: #faf8f4;
@@ -35,8 +38,32 @@
 .quote-meal-options h3 { font-size: 1rem; }
 .quote-meal-options span { display: block; font-size: .85rem; color: #485157; }
 @media (max-width: 540px) {
-  .quote-meal-options li { grid-template-columns: 1fr 1fr; }
+  .quote-meal-options li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quote-meal-options h3 { grid-column: 1 / -1; }
   .quote-summary-actions form { width: 100%; }
   .quote-summary-actions .button { width: 100%; justify-content: center; }
+  .quote-result-page .status { white-space: normal; }
+  .quote-itinerary,
+  .quote-itinerary tbody,
+  .quote-itinerary tr { display: block; }
+  .quote-itinerary thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .quote-itinerary tbody tr {
+    padding-block: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .quote-itinerary td {
+    display: grid;
+    grid-template-columns: minmax(70px, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 10px;
+    padding: 6px 0;
+    border: 0;
+  }
+  .quote-itinerary-label { display: block; }
 }

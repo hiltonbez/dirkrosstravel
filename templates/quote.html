@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}Your Quote{% endblock %}
-{% block seo %}<link rel="stylesheet" href="{{ url_for('static', filename='quote-summary.css') }}">{% endblock %}
+{% block seo %}<link rel="stylesheet" href="{{ url_for('static', filename='quote-summary.css', v='2') }}">{% endblock %}
 {% block content %}
 {% macro start_booking(index) %}
 <form method="post" action="{{ url_for('booking.start', quote_id=quote.id) }}">
@@ -9,7 +9,7 @@
   <button type="submit" class="button">Continue to booking</button>
 </form>
 {% endmacro %}
-<section class="container section"><p class="eyebrow">YOUR MAURITIUS HOLIDAY</p><h1>{{ result.get('hotelName', 'Your resort quote') }}</h1>
+<section class="container section quote-result-page"><p class="eyebrow">YOUR MAURITIUS HOLIDAY</p><h1>{{ result.get('hotelName', 'Your resort quote') }}</h1>
 {% set trip = quote.request %}
 <p class="lead">{{ (result.get('travelFromDate') or trip.get('dateDeparture', ''))[:10] }} to {{ (result.get('travelToDate') or trip.get('dateReturn', ''))[:10] }}</p>
 {% if trip.get('nbrAdults') %}<p>{{ trip.nbrAdults }} {{ 'adult' if trip.nbrAdults|int == 1 else 'adults' }}{% if trip.get('nbrChildren', '0')|int %}, {{ trip.nbrChildren }} {{ 'child' if trip.nbrChildren|int == 1 else 'children' }}{% endif %}{% if trip.get('nbrInfants', '0')|int %}, {{ trip.nbrInfants }} {{ 'infant' if trip.nbrInfants|int == 1 else 'infants' }}{% endif %} · {% if trip.get('includeAir') in ('on', 'true', true) %}Flights requested from {{ trip.get('departureCity', '')|title }}{% else %}Resort only{% endif %}</p>{% endif %}

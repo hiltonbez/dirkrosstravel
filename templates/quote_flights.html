@@ -1,10 +1,12 @@
 {% macro itinerary(flights, label) %}
-<div class="table-scroll"><table aria-label="{{ label }}"><thead><tr><th scope="col">Flight</th><th scope="col">Departure</th><th scope="col">Arrival</th><th scope="col">Cabin</th></tr></thead><tbody>
+<div class="table-scroll"><table class="quote-itinerary" role="table" aria-label="{{ label }}"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Flight</th><th scope="col" role="columnheader">Departure</th><th scope="col" role="columnheader">Arrival</th><th scope="col" role="columnheader">Cabin</th></tr></thead><tbody role="rowgroup">
 {% for flight in flights %}
-<tr><td>{{ flight.get('carrier', '') }} {{ flight.get('flightRefNr', '') }}{% if flight.get('operatingCarrier') and flight.operatingCarrier != flight.get('carrier') %}<br><small>Operated by {{ flight.operatingCarrier }}</small>{% endif %}</td>
-<td>{{ flight.get('fromArpt') or flight.get('fromArptCode', '') }}<br>{{ flight.get('depDateTime', '')|string|replace('T', ' ') }}</td>
-<td>{{ flight.get('toArpt') or flight.get('toArptCode', '') }}<br>{{ flight.get('arrDateTime', '')|string|replace('T', ' ') }}</td>
-<td>{{ flight.get('cabin') or '—' }}</td></tr>
+<tr role="row">
+  <td role="cell"><strong class="quote-itinerary-label" aria-hidden="true">Flight</strong><div>{{ flight.get('carrier', '') }} {{ flight.get('flightRefNr', '') }}{% if flight.get('operatingCarrier') and flight.operatingCarrier != flight.get('carrier') %}<br><small>Operated by {{ flight.operatingCarrier }}</small>{% endif %}</div></td>
+  <td role="cell"><strong class="quote-itinerary-label" aria-hidden="true">Departure</strong><div>{{ flight.get('fromArpt') or flight.get('fromArptCode', '') }}<br>{{ flight.get('depDateTime', '')|string|replace('T', ' ') }}</div></td>
+  <td role="cell"><strong class="quote-itinerary-label" aria-hidden="true">Arrival</strong><div>{{ flight.get('toArpt') or flight.get('toArptCode', '') }}<br>{{ flight.get('arrDateTime', '')|string|replace('T', ' ') }}</div></td>
+  <td role="cell"><strong class="quote-itinerary-label" aria-hidden="true">Cabin</strong><div>{{ flight.get('cabin') or '—' }}</div></td>
+</tr>
 {% endfor %}</tbody></table></div>
 {% endmacro %}
 {% set options = result.get('flight_options') %}

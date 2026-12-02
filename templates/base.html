@@ -22,7 +22,7 @@
   {% block seo %}<link rel="canonical" href="{{ canonical_url(request.script_root ~ request.path) }}">{% endblock %}
   <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/dirk-ross-logo.jpg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css', v='2') }}">
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
   {% if request.endpoint in ('public.resort_finder', 'public.compare') %}<script defer src="{{ url_for('static', filename='planning.js') }}"></script>{% endif %}
