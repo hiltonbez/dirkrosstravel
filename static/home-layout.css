@@ -1,4 +1,6 @@
 .home-layout .hero.hybrid-hero {
+  height: auto;
+  min-height: 430px;
   isolation: isolate;
   overflow: hidden;
   background: #183840;
@@ -11,7 +13,42 @@
   object-fit: cover;
   object-position: center 55%;
 }
-.home-layout .hero-copy { z-index: 1; min-width: 0; }
+.home-layout .hero-copy { z-index: 1; min-width: 0; padding-block: 36px; }
+.hero-advisor {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 12px 16px 12px 12px;
+  max-width: 455px;
+  border-radius: 10px;
+  background: #faf8f4;
+  color: #11283b;
+  text-shadow: none;
+}
+.hero-advisor img {
+  display: block;
+  width: 64px;
+  height: 76px;
+  border-radius: 5px;
+  object-fit: cover;
+  object-position: center 28%;
+}
+.hero .hero-advisor p { margin: 0; font-size: 15px; line-height: 1.45; }
+.hero-advisor-links { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.hero-advisor-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  color: #075e67;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hero-advisor-links svg { width: 15px; height: 15px; }
 
 .home-layout {
   --home-gap: 64px;
