@@ -562,4 +562,4 @@ def robots():
 
 @public.get('/favicon.ico')
 def favicon():
-    return redirect(url_for('static', filename='images/dirk-ross-logo.jpg'), code=302)
+    return current_app.send_static_file('images/mauritius-favicon.ico')

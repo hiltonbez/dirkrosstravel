@@ -24,7 +24,7 @@
   {% if request.endpoint == 'public.home' and site.get('google_site_verification') %}<meta name="google-site-verification" content="{{ site.google_site_verification }}">{% endif %}
   {% endif %}
   {% block seo %}<link rel="canonical" href="{{ canonical_url(request.script_root ~ request.path) }}">{% endblock %}
-  <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/dirk-ross-logo.jpg') }}">
+  <link rel="icon" type="image/png" sizes="96x96" href="{{ url_for('static', filename='images/mauritius-favicon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css', v='2') }}">
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
