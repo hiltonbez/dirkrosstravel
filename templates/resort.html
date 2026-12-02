@@ -5,7 +5,7 @@
 {% block social_image %}{% set photo = resort_photo(resort) %}{{ photo.src if photo else super() }}{% endblock %}
 {% block seo %}
 {% if request.args.get('quote_preview') == 'grey' %}<meta name="robots" content="noindex, nofollow">{% endif %}
-<link rel="stylesheet" href="{{ url_for('static', filename='resort.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='resort.css', v='2') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='rooms-preview.css') }}">
 <script src="{{ url_for('static', filename='rooms-preview.js') }}" defer></script>
 <script src="{{ url_for('static', filename='room-details.js') }}" defer></script>
@@ -33,7 +33,7 @@
   {% if verified_photos %}{% elif not research or not research.image_verified %}<p class="container resort-photo-caption">Mauritius travel inspiration. This photograph is not verified as {{ resort.name }}.</p>{% endif %}
   <div class="container"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('public.home') }}">Home</a><span>/</span><a href="{{ url_for('public.resorts') }}">Mauritius resorts</a><span>/</span><span aria-current="page">{{ resort.name }}</span></nav></div>
   <nav class="resort-jump-nav" aria-label="Resort information"><div class="container">
-    <a href="#packages">Packages</a>{% if research %}<a href="#facts">Quick facts</a><a href="#rooms">Rooms</a><a href="#dining">Dining</a><a href="#families">Families</a><a href="#activities">Beach &amp; activities</a>{% endif %}<a href="#alternatives">Compare</a><a href="#quote">Get a quote</a>
+    {% if dirks_take or resort.advisor_notes %}<a href="#dirks-take">Dirk's Take</a>{% endif %}<a href="#packages">Packages</a>{% if research %}<a href="#facts">Quick facts</a><a href="#rooms">Rooms</a><a href="#dining">Dining</a><a href="#families">Families</a><a href="#activities">Beach &amp; activities</a>{% endif %}<a href="#alternatives">Compare</a><a href="#quote">Get a quote</a>
   </div></nav>
   {% if resort.unavailable_from and resort.unavailable_to %}<div class="container resort-notice" role="note"><strong>Planned closure</strong><p>{{ resort.name }} is scheduled to close from {{ resort.unavailable_from }} to {{ resort.unavailable_to }}. Ask Dirk about alternatives for affected dates.</p></div>{% elif research and research.get('closure_from') %}<div class="container resort-notice" role="note"><strong>Planned closure</strong><p>{{ research.caution }}</p></div>{% endif %}
   {% if research %}
@@ -43,13 +43,29 @@
   {% set room_plans = media|selectattr('category','equalto','plan')|list %}
   {% set resort_maps = media|selectattr('category','equalto','map')|list %}
   {% endif %}
+  {% if dirks_take or resort.advisor_notes %}
+  <section class="container section" id="dirks-take" aria-labelledby="dirks-take-heading">
+    <div class="resort-media-band">
+      <h2 class="resort-icon-heading" id="dirks-take-heading"><i data-lucide="user-round" aria-hidden="true"></i>Dirk's Take</h2>
+      {% if dirks_take %}
+      <dl class="dirks-take-grid">
+        {% for label, advice in [('Who it suits', dirks_take[0]), ('The room I’d recommend', dirks_take[1]), ('One thing to consider', dirks_take[2])] %}
+        <div><dt>{{ label }}</dt><dd>{{ advice }}</dd></div>
+        {% endfor %}
+      </dl>
+      {% endif %}
+      {% if resort.advisor_notes %}<p class="page-body">{{ resort.advisor_notes }}</p>{% endif %}
+      <a class="text-link" href="{{ url_for('public.contact', resort=resort.name) }}">Ask Dirk about this resort <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    </div>
+  </section>
+  {% endif %}
   {% include 'resort_packages.html' %}
   {% if research %}
   {% if resort_photos %}<section class="container section" id="photos"><div class="resort-media-band"><div class="rooms-preview-heading"><h2 class="resort-icon-heading"><i data-lucide="camera" aria-hidden="true"></i>Around the resort</h2><div class="rooms-preview-controls"><button type="button" data-room-prev aria-label="Previous resort photographs" title="Previous resort photographs"><i data-lucide="chevron-left"></i></button><button type="button" data-room-next aria-label="Next resort photographs" title="Next resort photographs"><i data-lucide="chevron-right"></i></button></div></div><div class="rooms-preview-track" tabindex="0" role="region" aria-label="{{ resort.name }} resort photographs carousel">{% for photo in resort_photos %}<figure><img src="{{ photo.src }}" alt="{{ photo.name }}" width="600" height="400" loading="lazy" decoding="async"><figcaption><h3>{{ photo.name }}</h3></figcaption></figure>{% endfor %}</div><div class="rooms-preview-bottom"><p data-room-position aria-live="polite"></p></div></div></section>{% endif %}
   <section id="facts" class="container section"><div class="resort-media-band resort-facts-band"><h2 class="resort-icon-heading"><i data-lucide="info" aria-hidden="true"></i>Quick resort facts</h2><dl class="resort-facts">
     {% for icon, label, value in [('map-pin','Location',research.area ~ ' / ' ~ research.coast),('star','Classification',research.stars),('users','Best for',research.best_for),('bus','Airport transfer',research.transfer)] %}<div><dt><i data-lucide="{{ icon }}" aria-hidden="true"></i>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
   </dl></div></section>
-  <section class="container section"><div class="seasonal-glance-grid resort-info-grid resort-why"><div><i data-lucide="sparkles" aria-hidden="true"></i><div><p class="eyebrow">WHAT SETS IT APART</p><h2>Why choose {{ resort.name }}?</h2><p>{{ research.why }}</p></div></div><div><i data-lucide="user-round" aria-hidden="true"></i><aside><p class="eyebrow">PERSONAL ADVICE</p><h2>Dirk's Take</h2>{% if resort.advisor_notes %}<p class="page-body">{{ resort.advisor_notes }}</p>{% else %}<p>Is this the right resort for your party, dates and budget? Discuss the room, wing and meal plan with Dirk before you decide.</p>{% endif %}<a class="text-link" href="{{ url_for('public.contact', resort=resort.name) }}">Ask Dirk about this resort <i data-lucide="arrow-right"></i></a></aside></div></div></section>
+  <section class="container section"><div class="resort-media-band"><h2 class="resort-icon-heading"><i data-lucide="sparkles" aria-hidden="true"></i>Why choose {{ resort.name }}?</h2><p>{{ research.why }}</p></div></section>
   <section id="dining" class="resort-soft-band"><div class="container section"><div class="resort-media-band resort-headed-panel"><h2 class="resort-icon-heading"><i data-lucide="utensils" aria-hidden="true"></i>Restaurants &amp; bars</h2><div class="seasonal-glance-grid resort-info-grid">{% for venue in research.dining %}<div><i data-lucide="{{ 'wine' if 'bar' in venue.name|lower else 'utensils' }}" aria-hidden="true"></i><div><h3>{{ venue.name }}</h3><p>{{ venue.detail }}</p></div></div>{% endfor %}
     <div><i data-lucide="clipboard-list" aria-hidden="true"></i><div><h3>Meal plans</h3><p>{{ research.meals }}</p><p>Confirm restaurant reservations, evening dress requirements, drinks, premium dishes and arrival/departure-day meals with Dirk. Your package inclusions take precedence over a general meal-plan label.</p><a class="text-link" href="{{ url_for('public.guide_detail',slug='meal-plans') }}">Understanding all-inclusive options <i data-lucide="arrow-right"></i></a></div></div></div>
   </div></div></section>

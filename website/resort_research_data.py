@@ -5,6 +5,50 @@ left blank; child ages, bedding and live availability still need confirmation.
 """
 BASE = 'https://www.beachcomber.co.za/'
 
+# Recommended room occupancy checked against Beachcomber's October 2026 room capacity guide (pp. 4–5).
+DIRKS_TAKES = {
+    'MAU': (
+        'Families who want a beach holiday with Grand Baie’s shops and restaurants within walking distance.',
+        'I’d start with the 2-Bedroom Family Apartment in the garden village. It can accommodate two adults and up to three children, subject to their ages.',
+        'The family apartments are in the garden village. If being right by the beach matters, ask me to compare the beachfront categories for your party.',
+    ),
+    'VIC': (
+        'Families after a west-coast beach and enough space to share a room comfortably.',
+        'I’d choose a Deluxe Ground Floor Room for its terrace and easy access. It can accommodate two adults and up to two children, subject to their ages.',
+        'For a family stay, book in the main resort. The separate Victoria for 2 wing is adults-only.',
+    ),
+    'CAN': (
+        'Families with younger children who want two beaches and a garden setting near Grand Baie.',
+        'I’d choose the 2-Bedroom Family Apartment for separate bedrooms. It can accommodate two adults and up to three children, subject to their ages.',
+        'If you’re comparing it with a Family Duplex, the duplex is split-level and only takes children aged six and older.',
+    ),
+    'SHA': (
+        'Active families who want water sports, a choice of beaches and a short airport transfer.',
+        'I’d start with the Deluxe Ground Floor Room. It can accommodate two adults and up to two children, subject to their ages.',
+        'Compare the standard all-inclusive plan with Serenity Plus. The extra drinks and experiences differ, and some extras depend on the length of your stay.',
+    ),
+    'TAB': (
+        'Couples celebrating a special occasion who want a long sandy beach and a pool of their own.',
+        'For two adults, I’d choose the Beachfront Suite with Pool. Beachcomber lists it on the ground floor, with its own pool.',
+        'Room names matter here. If a private pool is important, check that it’s included in the exact suite category on your quote.',
+    ),
+    'DIN': (
+        'Couples looking for a quiet, adults-only stay beneath Le Morne.',
+        'I’d choose the Zen Suite Beachfront in the adults-only crescent. The suite accommodates up to three adults, and the crescent is for guests aged 18 and over.',
+        'Beachcomber has scheduled a resort closure from 15 May to 16 October 2027. If your dates overlap, I’d compare another resort.',
+    ),
+    'PAR': (
+        'Families who want beach days and an 18-hole golf course at the resort.',
+        'I’d choose the 2-Bedroom Family Suite for families who need more space. It can accommodate two adults and up to four children, subject to their ages.',
+        'If you’re planning to use neighbouring Dinarobin’s facilities, they’re unavailable to Paradis guests during Dinarobin’s scheduled closure from 15 May to 16 October 2027.',
+    ),
+    'RP': (
+        'Couples celebrating a milestone who value a quiet setting, personal service and fine dining.',
+        'I’d choose the Ocean Suite for the separate lounge. It works for two adults, and Beachcomber also lists a family option for two adults and up to two children, subject to their ages.',
+        'Ask me to check the dinner credits before you choose half board. At some restaurants, the credit goes toward your order and some dishes may cost extra.',
+    ),
+}
+
 
 def room(name, capacity, size, detail):
     return dict(name=name, capacity=capacity, size=size, detail=detail)

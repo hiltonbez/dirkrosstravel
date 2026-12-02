@@ -223,6 +223,11 @@ def test_every_resort_resource(app, code):
     html = response.text
     assert html.count('<h1>') == 1
     assert html.count('id="packages"') == 1
+    assert html.count('id="dirks-take"') == 1
+    assert html.index('id="dirks-take"') < html.index('id="packages"')
+    advice = html.split('id="dirks-take"', 1)[1].split('</section>', 1)[0]
+    for label in ('Who it suits', 'The room I’d recommend', 'One thing to consider'):
+        assert f'<dt>{label}</dt><dd>' in advice
     assert html.index('id="packages"') < html.index('id="facts"')
     assert html.index('id="packages"') < html.index('id="photos"')
     assert html.index('id="rooms"') < html.index('id="photos"')

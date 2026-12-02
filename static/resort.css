@@ -96,6 +96,17 @@
 .resort-icon-heading{display:flex;align-items:center;gap:18px}
 .resort-icon-heading svg{width:28px;height:28px;flex-shrink:0}
 .resort-media-band,.resort-room-band{background:#eef0f2;padding:36px}
+.dirks-take-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 20px 0;
+}
+.dirks-take-grid dt { font-weight: 700; margin-bottom: 6px; }
+.dirks-take-grid dd { margin: 0; line-height: 1.55; }
+@media (max-width: 700px) {
+  .dirks-take-grid { grid-template-columns: 1fr; gap: 16px; }
+}
 .resort-media-band .resort-photo-grid{margin:0}
 .resort-headed-panel>.seasonal-glance-grid{padding:0;background:transparent}
 .resort-panel-note{margin:24px 0 0}

@@ -286,6 +286,7 @@ def resort_detail(slug):
     if not resort:
         abort(404)
     from .resort_research import research_for, resort_faqs, similar_resorts, source_date
+    from .resort_research_data import DIRKS_TAKES
     from .resort_media import media_for, room_details, seasonal_photos
     from .seasonal_offers import travel_dates
     items = db.session.execute(resorts_query()).scalars().all()
@@ -298,6 +299,7 @@ def resort_detail(slug):
     for offer in offers:
         offer['price'] = price_cache.snapshot(resort.code, offer)
     return render_template('resort.html', resort=resort, resorts=items, cities=CITIES, research=research,
+                           dirks_take=DIRKS_TAKES.get(resort.code),
                            packages=packages, alternatives=similar_resorts(resort, items, research),
                            faqs=resort_faqs(research) if research else [], checked=source_date(research) if research else '',
                            media=media, room_details=room_details(resort, research, media), seasonal_offers=offers,
