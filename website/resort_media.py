@@ -252,6 +252,43 @@ def supplier_rooms_for(code):
     return _supplier_room_catalogue().get(code, ())
 
 
+# Quote names which differ from the verified room category in the resort catalogue.
+QUOTE_ROOM_ALIASES = {
+    'SHA': {'rooftop deluxe room': 'rooftop-room', 'rooftop deluxe': 'rooftop-room',
+            'tropical room (upper floor)': 'tropical-room', 'deluxe room (upper floor)': 'deluxe-room'},
+    'CAN': {'family duplex (garden facing)': 'family-duplex-garden'},
+    'MAU': {'beachfront superior room': 'superior-beachfront'},
+}
+
+
+@lru_cache(maxsize=1)
+def _quote_photo_catalogue():
+    path = Path(__file__).resolve().parents[1] / 'static/resorts/quote-room-photos/catalogue.json'
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def quote_room_photos(code, rooms):
+    """Index photo galleries by the quoted room's position, using exact categories."""
+    if not rooms or not isinstance(code, str):
+        return {}
+    galleries = _quote_photo_catalogue().get(code, {})
+
+    def room_key(name):
+        name = re.sub(r'^two[ -]+bedroom\b', '2-bedroom', name.strip(), flags=re.IGNORECASE)
+        return re.sub(r'[^a-z0-9]', '', name.casefold())
+
+    aliases = {**ROOM_PLAN_ALIASES.get(code, {}), **QUOTE_ROOM_ALIASES.get(code, {})}
+    slugs = {room_key(name): slug for name, slug in aliases.items()}
+    slugs.update({room_key(room['name']): room['room_url'].rsplit('/', 1)[-1]
+                  for room in supplier_rooms_for(code)})
+    result = {}
+    for index, room in enumerate(rooms):
+        name = room.get('accomProductName')
+        if isinstance(name, str) and (photos := galleries.get(slugs.get(room_key(name)))):
+            result[index] = [photo['src'] for photo in photos]
+    return result
+
+
 def room_details(resort, research, media, floor_plans=(), supplier_rooms=()):
     rooms = mauricia_rooms() if resort.code == 'MAU' else research.get('rooms', []) if research else []
     library, _ = admin_gallery(resort)

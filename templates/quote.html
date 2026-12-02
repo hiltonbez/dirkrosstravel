@@ -1,6 +1,10 @@
 {% extends 'base.html' %}
 {% block title %}Your Quote{% endblock %}
-{% block seo %}<link rel="stylesheet" href="{{ url_for('static', filename='quote-concierge.css', v='2') }}"><link rel="stylesheet" href="{{ url_for('static', filename='quote-summary.css', v='4') }}">{% endblock %}
+{% block seo %}
+<link rel="stylesheet" href="{{ url_for('static', filename='quote-concierge.css', v='2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='quote-summary.css', v='5') }}">
+{% if room_photos %}<script defer src="{{ url_for('static', filename='room-details.js', v='3') }}"></script>{% endif %}
+{% endblock %}
 {% block content %}
 {% macro start_booking(index) %}
 <form method="post" action="{{ url_for('booking.start', quote_id=quote.id) }}">
@@ -88,15 +92,36 @@
   </ul>
   {% endif %}
   {% for room in rooms %}
-  <article class="room-option" id="quote-room-{{ loop.index0 }}">
+  {% set index = loop.index0 %}
+  {% set name = room.get('accomProductName') or 'Room option' %}
+  {% set photos = room_photos.get(index, []) %}
+  <article class="room-option" id="quote-room-{{ index }}">
     <div class="section-heading">
-      <h3>{{ room.get('accomProductName') or 'Room option' }}</h3>
+      <h3>{{ name }}</h3>
       <span class="status">{{ room.get('roomStatus', 'Check availability') }}</span>
     </div>
     {% if room.get('accomProdDescription') %}<p>{{ room.accomProdDescription|plain }}</p>{% endif %}
     {% set facts = [room.get('roomAllocation'), room.numberOfNights ~ ' nights' if room.get('numberOfNights') else none, room.get('totalPax')]|select|list %}
     {% if facts %}<p>{{ facts|join(' · ') }}</p>{% endif %}
     {% if room.get('importantNotes') %}<p>{{ room.importantNotes|plain }}</p>{% endif %}
+    {% if photos %}
+    <a class="button secondary quote-room-photo-trigger" href="{{ photos[0] }}"
+       data-room-detail="quote-room-photos-{{ index }}" aria-haspopup="dialog"
+       aria-label="View {{ photos|length }} room {{ 'photo' if photos|length == 1 else 'photos' }} for {{ name }}">
+      <i data-lucide="images" aria-hidden="true"></i>View {{ photos|length }} room {{ 'photo' if photos|length == 1 else 'photos' }}
+    </a>
+    <dialog class="room-detail-dialog quote-room-gallery" id="quote-room-photos-{{ index }}" aria-labelledby="quote-room-photo-title-{{ index }}">
+      <header class="quote-gallery-heading">
+        <h2 id="quote-room-photo-title-{{ index }}">{{ name }}</h2>
+        <button class="button secondary" type="button" data-room-close aria-label="Close room photos" autofocus>Close</button>
+      </header>
+      <div class="quote-gallery-photos">
+        {% for photo in photos %}
+        <img data-src="{{ photo }}" decoding="async" alt="{{ name }} at {{ result.get('hotelName') or 'the quoted resort' }} · Photo {{ loop.index }} of {{ photos|length }}">
+        {% endfor %}
+      </div>
+    </dialog>
+    {% endif %}
     {% if room.get('packages') %}
     <ul class="quote-meal-options" role="list" aria-label="Meal plans and package prices">
       {% for option in room.packages %}

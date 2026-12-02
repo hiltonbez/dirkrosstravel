@@ -1,0 +1,530 @@
+{
+  "RP": {
+    "junior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-junior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/teaser-royal-palm-junior-suite-640x548-d.jpg"
+      }
+    ],
+    "tropical-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-tropical-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/royal-palm-tropical-suite-rooms-in-grand-baie-d.jpg"
+      }
+    ],
+    "ocean-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-ocean-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/royal-palm-ocean-suite-rooms-in-grand-baie-d.jpg"
+      }
+    ],
+    "palm-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-palm-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/royal-palm-palm-suite-rooms-in-grand-baie-d.jpg"
+      }
+    ],
+    "senior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-senior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/rooms_teaser_senior_suite-_rp_640x548_d.jpg"
+      }
+    ],
+    "penthouse": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-penthouse-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/teaser-royal-palm-penthouse-640x548-d.jpg"
+      }
+    ],
+    "family-palm-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-family-palm-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/rooms_teaser_family_palm_suite_palm_rp_640x548_d.jpg"
+      }
+    ],
+    "presidential-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-presidential-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/royal-palm-presidential-suite-rooms-in-grand-baie-d_0.jpg"
+      }
+    ],
+    "royal-villa": [
+      {
+        "src": "/static/resorts/quote-room-photos/rp-royal-villa-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/royal-palm/royal-villa-royal-palm-beachcomber-mauritius-room-d.jpg"
+      }
+    ]
+  },
+  "DIN": {
+    "junior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-junior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-junior-suite-d.jpg"
+      }
+    ],
+    "junior-suite-ground-floor": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-junior-suite-ground-floor-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/rooms_teaser_junior-suite-ground-floor_640x548_d.jpg"
+      }
+    ],
+    "junior-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-junior-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-junior-suite-beachfront-d.jpg"
+      }
+    ],
+    "senior-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-senior-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-senior-suite-beachfront-d_0.jpg"
+      }
+    ],
+    "2-bedroom-family-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-2-bedroom-family-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-2bedroom-family-suite-d.jpg"
+      }
+    ],
+    "2-bedroom-senior-family-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-2-bedroom-senior-family-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-2bedroom-luxury-family-suite-d.jpg"
+      }
+    ],
+    "dinarobin-villa": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-dinarobin-villa-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/teaser-dinarobin-640x548-d.jpg"
+      }
+    ],
+    "zen-suite-adult-only": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-zen-suite-adult-only-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-zen-suite-d.jpg"
+      }
+    ],
+    "zen-suite-beachfront-adult-only": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-zen-suite-beachfront-adult-only-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-zen-suite-beachfront-d.jpg"
+      }
+    ],
+    "senior-zen-suite-beachfront-adult-only": [
+      {
+        "src": "/static/resorts/quote-room-photos/din-senior-zen-suite-beachfront-adult-only-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/dinarobin/dinarobin-beachcomber-senior-zen-suite-d_0.jpg"
+      }
+    ]
+  },
+  "PAR": {
+    "paradis-bay-view": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-paradis-bay-view-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/teaser-paradis-bay-view-640x548-d.jpg"
+      }
+    ],
+    "paradis-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-paradis-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/teaser-paradis-beachfront-640x548-d.jpg"
+      }
+    ],
+    "junior-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-junior-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/junior-suite-beachfront-d.jpg"
+      }
+    ],
+    "senior-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-senior-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis-beachcomber-senior-suite-beachfront-d.jpg"
+      }
+    ],
+    "paradis-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-paradis-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/teaser-paradis-suite-beachfront-640x548-d.jpg"
+      }
+    ],
+    "2-bedroom-tropical-family-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-2-bedroom-tropical-family-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/2-bedroom-family-suite-d.jpg"
+      }
+    ],
+    "paradis-luxury-family-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-paradis-luxury-family-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/paradis-beachcomber-2bedroom-ocean-beachfront-family-suite-ile-maurice-d.jpg"
+      }
+    ],
+    "2-bedroom-luxury-beachfront-family-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-2-bedroom-luxury-beachfront-family-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/2-bedroom-senior-family-suite-beachfront-d.jpg"
+      }
+    ],
+    "paradis-villa": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-paradis-villa-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/teaser-paradis-villa-640x548-d.jpg"
+      }
+    ],
+    "presidential-villa": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-presidential-villa-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/teaser-presidential-villa-640x548-d.jpg"
+      }
+    ],
+    "2-bedroom-paradis-family-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-2-bedroom-paradis-family-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/rooms-2-bedroom-paradis-family-suite-beachfront-640x548-d.jpg"
+      }
+    ],
+    "2-bedroom-family-suite-beachfront": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-2-bedroom-family-suite-beachfront-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/2-bedroom-family-suite-beachfront-d.jpg"
+      }
+    ],
+    "junior-suite-ground-floor": [
+      {
+        "src": "/static/resorts/quote-room-photos/par-junior-suite-ground-floor-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/paradis/paradis-beaccomber-junior-suite-groundfloor-room-mauritius-d.jpg"
+      }
+    ]
+  },
+  "TAB": {
+    "junior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-junior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/trou-aux-biches-beachcomber-junior-suite-d_0.jpg"
+      }
+    ],
+    "tropical-junior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-tropical-junior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/trou-aux-biches-beachcomber-tropical-junior-suite-d_0.jpg"
+      }
+    ],
+    "tropical-junior-suite-plus": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-tropical-junior-suite-plus-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/room_teaser_tropical_junior_suite_plus_tb_640x548_d.jpg"
+      }
+    ],
+    "beachfront-senior-suite-pool": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-beachfront-senior-suite-pool-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/trou-aux-biches-beachcomber-beachfront-senior-suite-pool-d_0.jpg"
+      }
+    ],
+    "beachfront-suite-pool": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-beachfront-suite-pool-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/trou-aux-biches-beachcomber-beachfront-suite-pool-d_0.jpg"
+      }
+    ],
+    "2-bedroom-family-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-2-bedroom-family-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/trou-aux-biches-beachcomber-2-bedroom-family-suite-d_0.jpg"
+      }
+    ],
+    "3-bedroom-villa": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-3-bedroom-villa-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/trou-aux-biches-3-bedroom-pool-villa-d.jpg"
+      }
+    ],
+    "2-bedroom-beachfront-suite-pool": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-2-bedroom-beachfront-suite-pool-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/rooms_teaser_2-bedroom_beachfront_suite-_tb_640x548_d.jpg"
+      }
+    ],
+    "pool-villa-2-bedroom": [
+      {
+        "src": "/static/resorts/quote-room-photos/tab-pool-villa-2-bedroom-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/trou-aux-biches/teaser-trou-aux-biches-2-bedroom-villa-640x548-d.jpg"
+      }
+    ]
+  },
+  "SHA": {
+    "tropical-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-tropical-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/teaser-tropical-room-view-cut-640x548-d.jpg"
+      }
+    ],
+    "tropical-ground-floor-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-tropical-ground-floor-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/teaser-tropical-ground-floor-640x548-d.jpg"
+      }
+    ],
+    "deluxe-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-deluxe-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/teaser-deluxe-room-view-cut-640x548-d.jpg"
+      }
+    ],
+    "deluxe-ground-floor": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-deluxe-ground-floor-1.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/shandrani/shandrani_Deluxe-Ground-25-1.jpg"
+      },
+      {
+        "src": "/static/resorts/quote-room-photos/sha-deluxe-ground-floor-2.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/shandrani/shandrani_Deluxe-Ground-25-2.jpg"
+      }
+    ],
+    "senior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-senior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/shandrani-beachcomber-senior-suite-teaser-d.jpg"
+      }
+    ],
+    "2-bedroom-family-apartment": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-2-bedroom-family-apartment-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/2-bedroom-family-apartment-d.jpg"
+      }
+    ],
+    "rooftop-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-rooftop-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/teaser-rooftop-room-640x548-d.jpg"
+      }
+    ],
+    "2-bedroom-family-apartment-ground-floor": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-2-bedroom-family-apartment-ground-floor-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/2-bedroom-family-apartment-gf-d_0.jpg"
+      }
+    ],
+    "bay-view-room-0": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-bay-view-room-0-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/teaser-bay-view-room-640x548-d.jpg"
+      }
+    ],
+    "beach-room-0": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-beach-room-0-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/teaser-beach-room-640x548-d.jpg"
+      }
+    ],
+    "2-bedroom-deluxe-family-apartment": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-2-bedroom-deluxe-family-apartment-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/2-bedroom-deluxe-family-apartment-teaser-d.jpg"
+      }
+    ],
+    "beachfront-villa": [
+      {
+        "src": "/static/resorts/quote-room-photos/sha-beachfront-villa-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/shandrani/shandrani-beachcomber-2bedroom-family-suite-d.jpg"
+      }
+    ]
+  },
+  "VIC": {
+    "junior-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-junior-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/victoria/teaser-junior-suite-640x548-d.jpg"
+      }
+    ],
+    "ocean-view-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-ocean-view-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/victoria/teaser-ocean-room-victoria-640x548-d.jpg"
+      }
+    ],
+    "swim-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-swim-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/victoria/victoria-for2-beachcomber-swim-up-adult-only-mauritius-d.jpg"
+      }
+    ],
+    "2-bedroom-family-suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-2-bedroom-family-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/victoria/teaser-new-2-bedroom-family-apartment-victoria-640x548-d.jpg"
+      }
+    ],
+    "superior-room-first-floor": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-superior-room-first-floor-1.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/victoria/victoria_superior_room_first_floor1-25.jpg"
+      },
+      {
+        "src": "/static/resorts/quote-room-photos/vic-superior-room-first-floor-2.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/victoria/victoria_superior_room_first_floor2-25.jpg"
+      }
+    ],
+    "deluxe-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-deluxe-room-1.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/victoria/victoria_deluxe_room_second_floor-25.jpg"
+      },
+      {
+        "src": "/static/resorts/quote-room-photos/vic-deluxe-room-2.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/victoria/victoria_deluxe_floor_second_floor1-25.jpg"
+      }
+    ],
+    "deluxe-ground-floor": [
+      {
+        "src": "/static/resorts/quote-room-photos/vic-deluxe-ground-floor-1.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/victoria/victoria_deluxe_room_ground_floor_bed-25.jpg"
+      },
+      {
+        "src": "/static/resorts/quote-room-photos/vic-deluxe-ground-floor-2.webp",
+        "source": "https://www.beachcomber.co.za/assets/gallery/victoria/victoria_deluxe_room_ground_floor2-25.jpg"
+      }
+    ]
+  },
+  "CAN": {
+    "standard-garden": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-standard-garden-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/canonnier-beachcomber-standard-garden-d.jpg"
+      }
+    ],
+    "superior-garden": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-superior-garden-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/canonnier-beachcomber-superior-garden-d.jpg"
+      }
+    ],
+    "standard-sea-facing": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-standard-sea-facing-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/teaser-standard-sea-facing-640x548-d.jpg"
+      }
+    ],
+    "deluxe-sea-facing-room": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-deluxe-sea-facing-room-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/teaser-deluxe-sea-facing-room-640x548-d.jpg"
+      }
+    ],
+    "superior-sea-facing": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-superior-sea-facing-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/teaser-superior-sea-facing-640x548-d.jpg"
+      }
+    ],
+    "family-duplex-garden": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-family-duplex-garden-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/teaser-family-deluxe-garden-640x548-d.jpg"
+      }
+    ],
+    "family-duplex-sea-facing": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-family-duplex-sea-facing-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/teaser-family-duplex-sea-facing-640x548-d.jpg"
+      }
+    ],
+    "2-bedroom-family-apartment": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-2-bedroom-family-apartment-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/teaser-2-bedroom-family-apartment-640x548-d.jpg"
+      }
+    ],
+    "suite": [
+      {
+        "src": "/static/resorts/quote-room-photos/can-suite-1.webp",
+        "source": "https://cdn.beachcomber-hotels.com/v9/sites/default/files/cannonier/canonnier-beachcomber-suite-d.jpg"
+      }
+    ]
+  },
+  "MAU": {
+    "villa": [
+      {
+        "src": "/static/resorts/mau/rooms/villa-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/villa"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/villa-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/villa"
+      }
+    ],
+    "standard-room": [
+      {
+        "src": "/static/resorts/mau/rooms/standard-room-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/standard-room"
+      }
+    ],
+    "standard-beachfront": [
+      {
+        "src": "/static/resorts/mau/rooms/standard-beachfront-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/standard-beachfront"
+      }
+    ],
+    "superior-room": [
+      {
+        "src": "/static/resorts/mau/rooms/superior-room-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/superior-room"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/superior-room-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/superior-room"
+      }
+    ],
+    "superior-beachfront": [
+      {
+        "src": "/static/resorts/mau/rooms/superior-beachfront-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/superior-beachfront"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/superior-beachfront-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/superior-beachfront"
+      }
+    ],
+    "suite": [
+      {
+        "src": "/static/resorts/mau/rooms/suite-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/suite"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/suite-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/suite"
+      }
+    ],
+    "2-bedroom-family-apartment": [
+      {
+        "src": "/static/resorts/mau/rooms/2-bedroom-family-apartment-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/2-bedroom-family-apartment"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/2-bedroom-family-apartment-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/2-bedroom-family-apartment"
+      }
+    ],
+    "loft": [
+      {
+        "src": "/static/resorts/mau/rooms/loft-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/loft"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/loft-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/loft"
+      }
+    ],
+    "pool-apartment": [
+      {
+        "src": "/static/resorts/mau/rooms/pool-apartment-0.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/pool-apartment"
+      },
+      {
+        "src": "/static/resorts/mau/rooms/pool-apartment-1.jpg",
+        "source": "https://www.beachcomber-hotels.com/en/hotel/mauricia-beachcomber/room/pool-apartment"
+      }
+    ]
+  }
+}

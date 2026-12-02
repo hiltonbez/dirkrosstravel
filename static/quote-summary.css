@@ -114,6 +114,33 @@
 .quote-result-page .quote-flight-alternative { margin-block: 10px; }
 .quote-result-page .quote-flight-preview { margin-inline-start: 14px; font-variant-numeric: tabular-nums; }
 
+.quote-result-page .quote-room-photo-trigger { margin-block: 6px 16px; }
+.quote-room-gallery {
+  width: min(920px, calc(100% - 24px));
+  max-height: min(90dvh, 900px);
+  padding: 0;
+  border: 1px solid var(--concierge-line);
+  border-radius: var(--concierge-radius);
+  background: var(--concierge-paper);
+  color: var(--concierge-ink);
+}
+.quote-room-gallery::backdrop { background: rgb(12 29 23 / 65%); }
+.quote-gallery-heading {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid var(--concierge-line);
+  background: var(--concierge-paper);
+}
+.quote-gallery-heading h2 { margin: 4px 0 0; font-size: clamp(20px, 4vw, 28px); }
+.quote-result-page .quote-gallery-heading .button { flex-shrink: 0; margin: 0; padding-inline: 13px; }
+.quote-gallery-photos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr)); gap: 12px; padding: 14px; }
+.quote-gallery-photos img { display: block; width: 100%; height: auto; border-radius: 6px; }
+
 @media (max-width: 540px) {
   .quote-result-page .quote-meal-options li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quote-result-page .quote-meal-options h4 { grid-column: 1 / -1; }

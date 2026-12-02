@@ -489,6 +489,8 @@ def quote_expired(item):
 
 @public.get('/quotes/<quote_id>')
 def quote_result(quote_id):
+    from .resort_media import quote_room_photos
+
     quote = owned_quote(quote_id)
     checked = quote.created if quote.created.tzinfo else quote.created.replace(tzinfo=timezone.utc)
     checked = checked.astimezone(ZoneInfo('Africa/Johannesburg'))
@@ -496,9 +498,11 @@ def quote_result(quote_id):
     if request.method == 'GET' and production_host() and session.get('analytics_quote_completed') == quote_id:
         session.pop('analytics_quote_completed')
         analytics_event = 'quote_checked'
+    rooms = quote.result.get('roomOptions', [])
     return render_template('quote.html', quote=quote, result=quote.result, checked=checked,
                            analytics_event=analytics_event,
-                           room_totals=room_price_totals(quote.result.get('roomOptions', [])),
+                           room_totals=room_price_totals(rooms),
+                           room_photos=quote_room_photos(quote.request.get('hotelCode'), rooms),
                            featured_option=available_quote_option(quote.result))
 
 

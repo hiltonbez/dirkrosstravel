@@ -1,9 +1,14 @@
 document.querySelectorAll('[data-room-detail]').forEach(button => {
   const dialog = document.getElementById(button.dataset.roomDetail);
-  if (!dialog) return;
-  button.addEventListener('click', () => {
+  if (!dialog?.showModal) return;
+  button.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     dialog.showModal();
-    dialog.querySelectorAll('img').forEach(img => { img.loading = 'eager'; });
+    dialog.querySelectorAll('img').forEach(img => {
+      img.loading = 'eager';
+      if (img.dataset.src && !img.hasAttribute('src')) img.src = img.dataset.src;
+    });
   });
 });
 document.querySelectorAll('.room-detail-dialog').forEach(dialog => {

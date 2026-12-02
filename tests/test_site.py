@@ -354,6 +354,27 @@ def test_quote_results_show_comparable_rooms_and_flight_times(app, client):
     assert 'Continue to booking' not in page
 
 
+def test_quote_gallery_matches_the_exact_resort_and_room(app, client):
+    app.config['SELF_SERVICE_BOOKING'] = False
+    supplier = app.extensions['beachcomber']
+    supplier.quote = Mock(return_value={
+        'quoteRef': 'ROOM-PHOTOS', 'hotelName': 'Shandrani Beachcomber',
+        'roomOptions': [
+            {'accomProductName': 'Deluxe Room (Ground Floor)'},
+            {'accomProductName': 'Deluxe Room (First Floor, connecting)'},
+        ],
+    })
+    search = {**valid_search(), 'hotelCode': 'SHA', 'csrf_token': csrf(client, '/quote-search')}
+    page = client.post('/quote', data=search, follow_redirects=True).text
+    assert 'data-room-detail="quote-room-photos-0"' in page
+    assert 'data-room-detail="quote-room-photos-1"' not in page
+    assert 'data-src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-1.webp"' in page
+    assert 'data-src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-2.webp"' in page
+    assert 'src="/static/resorts/quote-room-photos/vic-deluxe-ground-floor-' not in page
+    assert '<img src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-' not in page
+    assert 'Continue to booking' not in page
+
+
 def test_quote_ownership_and_expiry(app, client):
     app.extensions['beachcomber'].quote = Mock(return_value={'quoteRef': 'QR-123', 'roomOptions': []})
     data = valid_search()
