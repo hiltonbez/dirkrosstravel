@@ -10,9 +10,19 @@ from dotenv import load_dotenv
 
 from .beachcomber import BeachcomberClient, SupplierError, build_quote_payload
 from .beachcomber_payment import HostedPayment
+from .payment_views import sandbox_return_url
 
 SANDBOX = 'https://api-sandbox.beachcomberonline.co.za'
-RETURN_URL = 'https://mauritiusholidaypackages.co.za/payment-result'
+
+
+def return_url(booking_number):
+    key = os.getenv('SECRET_KEY')
+    if not key:
+        from . import ROOT
+        key = (ROOT / 'instance' / 'secret-key').read_text(encoding='ascii').strip()
+    if not key:
+        raise ValueError('Run the sandbox payment test on the approved server.')
+    return sandbox_return_url(key, booking_number)
 
 
 class SandboxTransport(requests.Session):
@@ -51,8 +61,8 @@ class SandboxBooking(BeachcomberClient):
     def start_payment(self, option, payer, booking_surname):
         if self.payment is not None:
             raise ValueError('Payment already attempted. Check its status first.')
-        self.payment = HostedPayment(self, self.booking or {}, self.flow_token, option)
-        return self.payment.start(payer, booking_surname, RETURN_URL)
+        self.payment = HostedPayment(self, self.booking or {}, self.flow_token, option, sandbox=True)
+        return self.payment.start(payer, booking_surname, return_url(self.payment.reference))
 
     def payment_status(self):
         if self.payment is None:
@@ -128,7 +138,7 @@ def main():
         return 0
     except SupplierError as exc:
         print('Sandbox request failed:', exc.code, exc.status)
-    except (ValueError, KeyError, TypeError) as exc:
+    except (ValueError, KeyError, TypeError, OSError) as exc:
         print('Sandbox flow stopped:', type(exc).__name__)
     return 1
 

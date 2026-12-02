@@ -16,20 +16,19 @@ def payable_amount(value):
     return isinstance(value, str) and re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', value) is not None and Decimal(value) > 0
 
 
-def valid_checkout_url(value):
+def valid_checkout_url(value, host='secure.peachpayments.com'):
     if not isinstance(value, str) or any(character.isspace() for character in value):
         return False
     try:
         url = urlsplit(value)
-        return (url.scheme == 'https' and url.netloc.lower() in
-                ('secure.peachpayments.com', 'secure.peachpayments.com:443')
+        return (url.scheme == 'https' and url.netloc.lower() in (host, host + ':443')
                 and url.path.startswith('/checkout/') and len(url.path) > len('/checkout/'))
     except ValueError:
         return False
 
 
 class HostedPayment:
-    def __init__(self, client, booking, flow_token, option):
+    def __init__(self, client, booking, flow_token, option, *, sandbox=False):
         if booking.get('paymentEligible') is not True:
             raise ValueError('This booking is ineligible for online payment.')
         if not isinstance(option, str) or option not in PAYMENT_FIELDS:
@@ -46,6 +45,7 @@ class HostedPayment:
         self.reference = reference
         self.amount = amount
         self.flow_token = flow_token
+        self.checkout_host = 'testsecure.peachpayments.com' if sandbox else 'secure.peachpayments.com'
         self.checkout_id = None
         self._requested = False
 
@@ -64,7 +64,7 @@ class HostedPayment:
             **contact, 'bookingNumber': self.reference, 'bookingSurname': booking_surname,
             'amount': self.amount, 'returnUrl': return_url,
         }, flow_token=self.flow_token)
-        if not self._matches(result) or not valid_checkout_url(result.get('redirectUrl')):
+        if not self._matches(result) or not valid_checkout_url(result.get('redirectUrl'), self.checkout_host):
             raise SupplierError('Beachcomber returned an unexpected checkout response.', 'invalid_checkout')
         checkout_id = result.get('checkoutId')
         if not isinstance(checkout_id, str) or not checkout_id.strip():

@@ -4,8 +4,10 @@ import re
 import secrets
 from datetime import timedelta, timezone
 from hashlib import sha256
+from hmac import compare_digest
 
 from flask import Blueprint, abort, current_app, render_template, request, url_for
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy.exc import IntegrityError
 
 from . import csrf, limiter
@@ -18,6 +20,33 @@ payment = Blueprint('payment', __name__, url_prefix='/payment-result')
 PAYMENT_ORIGIN = 'https://mauritiusholidaypackages.co.za'
 RECONCILIATION_WINDOW = timedelta(minutes=32)
 STATUS_CHECK_MINUTES = (1, 2, 5, 15, 30)
+SANDBOX_RETURN_MAX_AGE = 30 * 60
+
+
+def sandbox_return_signer(secret):
+    return URLSafeTimedSerializer(secret, salt='beachcomber-sandbox-return')
+
+
+def sandbox_return_url(secret, booking_number):
+    reference = sha256(booking_number.encode()).hexdigest()
+    token = sandbox_return_signer(secret).dumps(reference)
+    return f'{PAYMENT_ORIGIN}/payment-result/sandbox/{token}'
+
+
+@payment.post('/sandbox/<token>')
+@csrf.exempt
+@limiter.limit('15 per minute')
+def sandbox_result(token):
+    try:
+        expected = sandbox_return_signer(current_app.secret_key).loads(token, max_age=SANDBOX_RETURN_MAX_AGE)
+    except BadSignature:
+        abort(404)
+    reference = sha256(request.form.get('bookingNumber', '').encode()).hexdigest()
+    if not isinstance(expected, str) or not compare_digest(expected, reference):
+        abort(404)
+    return current_app.response_class(
+        'Sandbox checkout returned. Verify payment status with Beachcomber.', mimetype='text/plain'
+    )
 
 
 def status_check_window_open(attempt, timestamp=None):

@@ -7,7 +7,7 @@ import pytest
 from website import create_app
 from website.beachcomber import SupplierError
 from website.models import BookingJourney, Enquiry, PaymentAttempt, Quote, db, now
-from website.payment_views import start_public_checkout
+from website.payment_views import sandbox_return_url, start_public_checkout
 
 
 BOOKING = {'bookingNumber': 'F123', 'paymentEligible': True, 'depositAmount': '1234.50', 'totalAmount': '4321.09'}
@@ -34,6 +34,21 @@ def begin_checkout(app, option='deposit'):
     assert api.post.call_args.kwargs['flow_token'] is None
     api.post.reset_mock()
     return target.path, payment, api.post
+
+
+def test_sandbox_return_accepts_only_signed_booking_and_ignores_reported_status(checkout_app):
+    client = checkout_app.test_client(use_cookies=False)
+    secret = checkout_app.secret_key
+    path = urlsplit(sandbox_return_url(secret, 'SANDBOX123')).path
+    assert client.post(path, data={'bookingNumber': 'OTHER'}).status_code == 404
+    assert client.post(path + 'x', data={'bookingNumber': 'SANDBOX123'}).status_code == 404
+    response = client.post(path, data={'bookingNumber': 'SANDBOX123', 'status': 'Successful'},
+                           base_url='https://mauritiusholidaypackages.co.za')
+    assert response.status_code == 200 and 'Verify payment status with Beachcomber' in response.text
+    assert response.headers['Cache-Control'] == 'no-store'
+    assert response.headers['Strict-Transport-Security'] == 'max-age=31536000'
+    with checkout_app.app_context():
+        assert db.session.scalar(db.select(PaymentAttempt)) is None
 
 
 def test_cross_site_return_checks_beachcomber_and_never_reverses_confirmed_payment(checkout_app):

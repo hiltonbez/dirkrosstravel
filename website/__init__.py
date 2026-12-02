@@ -45,7 +45,7 @@ def create_app(config=None):
     database = os.getenv('DATABASE_URL') or 'sqlite:///' + str(ROOT / 'instance' / 'preview.db')
     app.config.update(SECRET_KEY=secret, SQLALCHEMY_DATABASE_URI=database, SQLALCHEMY_TRACK_MODIFICATIONS=False,
                       MAX_CONTENT_LENGTH=8 * 1024 * 1024, UPLOAD_FOLDER=str(ROOT / 'static' / 'uploads'),
-                      SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
+                      SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax',
                       PERMANENT_SESSION_LIFETIME=timedelta(hours=8), WTF_CSRF_TIME_LIMIT=28800,
                       SELF_SERVICE_BOOKING=os.getenv('SELF_SERVICE_BOOKING') == '1')
     if config:
@@ -79,7 +79,7 @@ def create_app(config=None):
     register_commands(app)
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)
-    from .seo import breadcrumb_schema, canonical_image, canonical_redirect, canonical_url, public_metadata
+    from .seo import PUBLIC_HOST, breadcrumb_schema, canonical_image, canonical_redirect, canonical_url, public_metadata
     for helper in (breadcrumb_schema, canonical_image, canonical_url, public_metadata):
         app.add_template_global(helper)
     app.before_request(canonical_redirect)
@@ -135,6 +135,10 @@ def create_app(config=None):
 
     @app.after_request
     def secure_response(response):
+        if request.is_secure or request.host.split(':', 1)[0].lower() in (
+            PUBLIC_HOST, 'www.' + PUBLIC_HOST
+        ):
+            response.headers['Strict-Transport-Security'] = 'max-age=31536000'
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')

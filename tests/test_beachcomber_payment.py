@@ -125,6 +125,7 @@ def test_sandbox_book_and_pay_sequence(option, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, 'argv', ['sandbox_booking', str(fixture), '--option', option])
     monkeypatch.setattr(sandbox_booking, 'build_quote_payload', lambda _: {})
     monkeypatch.setattr(sandbox_booking, 'load_dotenv', lambda: None)
+    monkeypatch.setattr(sandbox_booking, 'return_url', lambda _: RETURN_URL)
     monkeypatch.setattr(sandbox_booking.SandboxBooking, 'token', lambda _: FLOW_TOKEN)
     amount = BOOKING['depositAmount' if option == 'deposit' else 'totalAmount']
     identity = {'bookingNumber': 'F123', 'amount': amount, 'currency': 'ZAR'}
@@ -133,7 +134,7 @@ def test_sandbox_book_and_pay_sequence(option, tmp_path, monkeypatch, capsys):
         '/getPassengers': {'passengers': [{'psObjRefName': 'pax', 'psReqPaxRef': 'pax-ref', 'psAge': 30}]},
         '/setPassengers': {'mealPlans': [{'mealPlanDesc': 'Half board', 'mealPlanObjRef': 'meal'}]},
         '/getSummary': {}, '/createBooking': BOOKING,
-        '/initiatePayment': {**identity, 'redirectUrl': CHECKOUT_URL, 'checkoutId': 'attempt-one'},
+        '/initiatePayment': {**identity, 'redirectUrl': CHECKOUT_URL.replace('secure.', 'testsecure.'), 'checkoutId': 'attempt-one'},
         '/getPaymentStatus': {**identity, 'status': 'Successful'},
     }
     post = Mock(side_effect=lambda path, *_, **__: responses[path])
