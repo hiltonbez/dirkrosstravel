@@ -1,8 +1,4 @@
 .container.quote-concierge {
-  --concierge-ink: #172e28;
-  --concierge-muted: #4d6158;
-  --concierge-green: #164c40;
-  --concierge-line: #becbc0;
   color: var(--concierge-ink);
   margin-block: clamp(22px, 4vw, 50px);
 }
@@ -12,8 +8,8 @@
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   overflow: hidden;
   border: 1px solid var(--concierge-line);
-  border-radius: 14px;
-  background: #f8f5ef;
+  border-radius: var(--concierge-radius);
+  background: var(--concierge-sand);
 }
 
 .quote-concierge .quote-concierge-content {

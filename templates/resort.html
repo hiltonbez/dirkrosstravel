@@ -7,6 +7,7 @@
 {% if request.args.get('quote_preview') == 'grey' %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='resort.css', v='2') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='rooms-preview.css', v='3') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='quote-concierge.css', v='2') }}">
 <script src="{{ url_for('static', filename='rooms-preview.js') }}" defer></script>
 <script src="{{ url_for('static', filename='room-details.js', v='2') }}" defer></script>
 <script src="{{ url_for('static', filename='resort-media.js') }}" defer></script>
@@ -22,8 +23,10 @@
 <article class="resort-resource">
   {% set verified_photos = media|selectattr('category','equalto','resort')|list %}
   {% set photo = resort_photo(resort) %}
-  <header class="resort-hero">
+  <header class="resort-hero lagoon-hero">
+    <div class="lagoon-hero-photo">
     <img src="{{ photo.src if photo else resort.image_url }}" alt="{{ resort.name ~ ': ' ~ photo.name if photo else (resort.name if research and research.image_verified else 'Mauritius holiday inspiration, not a verified photograph of this resort') }}" width="1600" height="600" fetchpriority="high">
+    </div>
     <div class="container resort-hero-inner"><p class="eyebrow">{{ research.coast if research else resort.location }}{% if research and research.stars %} &middot; {{ research.stars }}{% endif %}</p>
       <h1>{{ research.title if research else resort.name }}</h1><p class="resort-positioning">{{ research.intro if research else resort.description|plain }}</p>
       {% if research %}<ul class="resort-best-for" aria-label="Best suited to">{% for label in research.best_for.split(',') %}<li>{{ label.strip() }}</li>{% endfor %}</ul>{% endif %}

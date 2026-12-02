@@ -1,6 +1,6 @@
 .quote-result-page {
-  --quote-paper: #f8f5ef;
-  --quote-ivory: #fffdf8;
+  --quote-paper: var(--concierge-sand);
+  --quote-ivory: var(--concierge-paper);
   overflow-wrap: anywhere;
 }
 .quote-result-page :is(#room-options, #quote-flight-heading, .room-option[id]) { scroll-margin-top: 110px; }

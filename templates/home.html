@@ -14,11 +14,13 @@
 {% endblock %}
 {% block content %}
 <div class="{% block home_layout_class %}home-layout{% endblock %}">
-<section class="hero hybrid-hero">
+<section class="hero hybrid-hero{% if request.endpoint == 'public.home' %} lagoon-hero{% endif %}">
 {% if request.endpoint == 'public.home' %}
+  <div class="lagoon-hero-photo">
   <img class="home-hero-image" src="{{ url_for('static', filename='images/mauritius-hero-1200.webp') }}"
        srcset="{{ url_for('static', filename='images/mauritius-hero-800.webp') }} 800w, {{ url_for('static', filename='images/mauritius-hero-1200.webp') }} 1200w, {{ url_for('static', filename='images/mauritius-hero-1672.webp') }} 1672w"
-       sizes="100vw" alt="" fetchpriority="high">
+       sizes="(max-width: 820px) 100vw, (max-width: 1200px) 40vw, 480px" alt="" fetchpriority="high">
+  </div>
 {% endif %}
 <div class="container hero-copy">
   <p class="hero-eyebrow">BEACHCOMBER HOLIDAYS FROM SOUTH AFRICA</p>

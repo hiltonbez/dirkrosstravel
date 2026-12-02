@@ -1,0 +1,249 @@
+:root {
+  --concierge-ink: #172e28;
+  --concierge-muted: #4d6158;
+  --concierge-green: #164c40;
+  --concierge-deep: #103d32;
+  --concierge-line: #becbc0;
+  --concierge-sand: #f8f5ef;
+  --concierge-paper: #fffdf8;
+  --concierge-sage: #eaf1eb;
+  --concierge-gold: #776235;
+  --concierge-error: #a31328;
+  --concierge-radius: 14px;
+  --concierge-serif: Georgia, 'Times New Roman', serif;
+  --ink: var(--concierge-ink);
+  --muted: var(--concierge-muted);
+  --sea: var(--concierge-green);
+  --red: var(--concierge-green);
+  --red-dark: var(--concierge-deep);
+  --line: #d6dfd5;
+  --light: var(--concierge-sage);
+  background: var(--concierge-paper);
+}
+
+body, .home-layout, .resort-soft-band, .resort-package-band {
+  background: var(--concierge-paper);
+}
+
+main :is(h1, h2, h3) {
+  font-family: var(--concierge-serif);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: -.018em;
+  overflow-wrap: anywhere;
+}
+
+main h1 { line-height: 1.08; letter-spacing: -.035em; }
+main :is(.page-heading, .contact-layout) h1 { font-size: clamp(36px, 5vw, 60px); }
+main .eyebrow { letter-spacing: .09em; }
+:focus-visible { outline: 2px solid var(--concierge-green); outline-offset: 3px; }
+
+.site-header { border-bottom-color: var(--concierge-line); }
+.main-nav > a:not(.button):hover { text-decoration: underline; text-underline-offset: 5px; }
+.button { border-radius: 6px; }
+.button.secondary {
+  color: var(--concierge-green);
+  background: var(--concierge-paper);
+  border-color: var(--concierge-line);
+}
+.button.secondary:hover {
+  color: var(--concierge-deep);
+  background: var(--concierge-sage);
+  border-color: var(--concierge-green);
+}
+
+.site-footer { background: var(--concierge-ink); }
+.site-footer p { color: #d5e2d8; }
+.site-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.site-footer a:focus-visible { outline-color: #fff; }
+
+main :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+  border-color: var(--concierge-line);
+  border-radius: 5px;
+  background: var(--concierge-paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+main :is([type="radio"], [type="checkbox"]) { accent-color: var(--concierge-green); }
+.flash.error { border-color: var(--concierge-error); }
+main :is(.form-error, .field-error, .finder-error) { color: var(--concierge-error); }
+
+/* The quote panel's split composition also anchors the home and resort pages. */
+.home-layout .hero.lagoon-hero,
+.resort-resource .lagoon-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: stretch;
+  width: calc(100% - 64px);
+  max-width: 1136px;
+  min-height: 0;
+  height: auto;
+  margin: clamp(20px, 4vw, 46px) auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--concierge-line);
+  border-radius: var(--concierge-radius);
+  background: var(--concierge-sand);
+  color: var(--ink);
+}
+
+.home-layout .hero.lagoon-hero::before,
+.resort-resource .lagoon-hero::after { content: none; }
+.lagoon-hero > .lagoon-hero-photo {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  background: var(--concierge-deep);
+}
+.lagoon-hero-photo > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lagoon-hero .home-hero-image { object-position: 48% 52%; }
+.home-layout .lagoon-hero .hero-copy,
+.resort-resource .lagoon-hero .resort-hero-inner {
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(22px, 4.5vw, 56px);
+  color: var(--ink);
+  text-shadow: none;
+}
+.lagoon-hero .hero-eyebrow, .lagoon-hero .eyebrow { color: var(--concierge-green); }
+.home-layout .lagoon-hero h1, .resort-resource .lagoon-hero h1 {
+  font-size: clamp(36px, 5vw, 64px);
+  margin: 0 0 14px;
+  line-height: 1.05;
+  letter-spacing: -.035em;
+}
+.resort-resource .lagoon-hero h1 { font-size: clamp(34px, 4.3vw, 55px); }
+.home-layout .lagoon-hero .hero-copy > p:not(.hero-eyebrow),
+.resort-resource .lagoon-hero .resort-positioning {
+  color: var(--muted);
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.55;
+}
+.lagoon-hero .hero-actions { max-width: none; }
+.lagoon-hero .button.hero-secondary {
+  background: transparent;
+  color: var(--concierge-green);
+  border-color: var(--concierge-line);
+}
+.lagoon-hero .button.hero-secondary:hover { background: var(--concierge-sage); }
+.lagoon-hero .resort-best-for li { border-color: var(--concierge-line); }
+.lagoon-hero .hero-advisor {
+  background: var(--concierge-paper);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.lagoon-hero .hero-advisor-links a { color: var(--concierge-green); }
+
+.home-layout { --muted: var(--concierge-muted); --sea: var(--concierge-green); }
+.home-layout > :is(.hybrid-offers, .home-trust-band, .expert-band) { background: transparent; }
+.home-layout > :is(.start-section, .container.section),
+.home-layout > :is(.hybrid-offers, .home-trust-band, .expert-band) > .container,
+main :is(.home-trip-search, .packages-intro, .resort-media-band, .resort-room-band,
+  .contact-layout .stack-form, .finder-form, .compare-picker, .comparison-intro) {
+  background: var(--concierge-sand);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--concierge-radius);
+}
+.contact-layout .stack-form, .finder-form, .compare-picker {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 32px);
+}
+.home-trip-search { width: calc(100% - 64px); max-width: 1136px; }
+.finder-form legend { font: 400 clamp(23px, 3vw, 30px) / 1.2 var(--concierge-serif); }
+.finder-form :is(.traveller-options, .priority-options) input:checked + span {
+  background: var(--concierge-sage);
+  color: var(--concierge-deep);
+}
+.guide-grid .guide-preview {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--concierge-radius);
+  background: var(--concierge-sand);
+}
+.guide-grid .guide-preview:hover { border-color: var(--concierge-green); }
+.guide-grid .guide-preview img { border-radius: 8px; }
+.compare-table th { background: var(--concierge-sage); color: var(--ink); }
+.compare-table td { background: var(--concierge-paper); }
+.home-search-trust { border-color: var(--line); }
+.advisor-strip, .resort-jump-nav { background: var(--concierge-sage); }
+main :is(.package-card, .seasonal-offer, .supplier-room) {
+  background: var(--concierge-paper);
+  border: 1px solid var(--line);
+  border-radius: var(--concierge-radius);
+}
+.package-card { overflow: hidden; }
+main :is(.photo-tag, .seasonal-photo span) {
+  background: var(--concierge-paper);
+  color: var(--ink);
+}
+.featured-deal-card .deal-price { color: var(--concierge-green); }
+main :is(.packages-collections a, .seasonal-filters button) {
+  background: var(--concierge-paper);
+  border-color: var(--concierge-line);
+  color: var(--concierge-green);
+}
+main :is(.packages-collections [aria-current="page"], .seasonal-filters button[aria-pressed="true"]) {
+  background: var(--concierge-green);
+  color: #fff;
+}
+main :is(.resort-photo-link, .room-floor-plans a, .about-travel-pair img) { border-radius: 8px; }
+.room-detail-dialog, .resort-viewer { background: var(--concierge-paper); color: var(--ink); }
+.resort-info-grid :is(h3, h4) { color: var(--ink); }
+.resort-notice { background: #fcf2dc; border-color: var(--concierge-gold); }
+
+.about-redesign :is(.about-benefit-band, .about-ideas-band, .about-travel-band, .about-final-band) {
+  background: var(--concierge-sage);
+  border-color: var(--line);
+}
+.about-redesign .about-photo-hero::after {
+  background: linear-gradient(90deg, #172e28f5, #172e28cf 36%, #172e2820 80%);
+}
+
+@media (max-width: 1000px) {
+  .main-nav { gap: 12px; }
+}
+@media (min-width: 1001px) {
+  .home-trip-search form {
+    grid-template-columns: minmax(155px, 1.25fr) repeat(2, minmax(130px, 1fr))
+      repeat(3, minmax(55px, .55fr)) minmax(135px, 1.1fr);
+  }
+  .home-trip-search form :is(input, select) { padding-inline: 9px; }
+}
+@media (max-width: 820px) {
+  .home-layout .hero.lagoon-hero,
+  .resort-resource .lagoon-hero {
+    grid-template-columns: minmax(0, 1fr);
+    width: calc(100% - 32px);
+  }
+  .home-trip-search { width: calc(100% - 32px); }
+  .lagoon-hero > .lagoon-hero-photo {
+    grid-column: 1;
+    height: clamp(150px, 33vw, 265px);
+  }
+  .home-layout .lagoon-hero .hero-copy,
+  .resort-resource .lagoon-hero .resort-hero-inner { grid-row: 2; }
+}
+@media (max-width: 700px) {
+  .about-redesign .about-photo-hero::after {
+    background: linear-gradient(0deg, #172e28fa, #172e28ec 37%, #172e2800 77%);
+  }
+}
+@media (max-width: 520px) {
+  .lagoon-hero :is(.hero-actions, .resort-actions) { gap: 10px; }
+  .lagoon-hero :is(.hero-actions, .resort-actions) .button { width: 100%; }
+  .lagoon-hero .hero-advisor { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+  .lagoon-hero .hero-advisor img { width: 48px; height: 65px; }
+}
