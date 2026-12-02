@@ -58,6 +58,42 @@ def test_old_hotel_links_redirect_to_current_published_resorts(hybrid):
     assert client.get('/hotels/victoria').status_code == 404
 
 
+def test_public_seo_contract_and_redirects(hybrid):
+    client = hybrid.test_client()
+    origin = 'https://mauritiusholidaypackages.co.za'
+    assert client.get('/packages/?q=beach', base_url=origin).location == origin + '/packages?q=beach'
+    assert client.get('/packages?category=Golf', base_url='https://www.mauritiusholidaypackages.co.za').location == (
+        origin + '/packages?category=Golf')
+    assert client.get('/not-a-page/', base_url=origin).status_code == 404
+    assert client.get('/admin/', base_url=origin).status_code == 302
+    with hybrid.app_context():
+        db.session.add(Setting(key='google_site_verification', value='test-verification-token'))
+        db.session.commit()
+    home = client.get('/', base_url=origin).text
+    assert 'fetchpriority="high"' in home and 'mauritius-hero-800.webp' in home
+    assert 'name="google-site-verification" content="test-verification-token"' in home
+    assert 'planning.js' not in home and 'planning.js' in client.get('/resort-finder').text
+    assert '"@type": "TravelAgency"' in home and '"@type": "WebSite"' in home
+    sitemap = client.get('/sitemap.xml', base_url=origin)
+    assert sitemap.mimetype == 'application/xml'
+    paths = [path.removeprefix(origin) for path in re.findall(r'<loc>([^<]+)</loc>', sitemap.text)]
+    titles, descriptions = set(), set()
+    assert len(paths) == len(set(paths))
+    assert sum(path.startswith('/resorts/') for path in paths) == 8
+    for path in paths:
+        response = client.get(path, base_url=origin)
+        assert response.status_code == 200 and 'noindex' not in response.headers.get('X-Robots-Tag', '')
+        assert f'<link rel="canonical" href="{origin}{path}">' in response.text
+        assert response.text.count('property="og:title"') == 1
+        assert response.text.count('<h1') == 1
+        titles.add(re.search(r'<title>([^<]+)</title>', response.text)[1])
+        descriptions.add(re.search(r'<meta name="description" content="([^"]+)"', response.text)[1])
+    assert len(titles) == len(descriptions) == len(paths)
+    robots = client.get('/robots.txt', base_url=origin)
+    assert robots.mimetype == 'text/plain' and f'Sitemap: {origin}/sitemap.xml' in robots.text
+    assert 'Disallow: /payment-result/' in robots.text and '/static/' not in robots.text
+
+
 def test_home_search_prefills_dates_and_party(hybrid):
     client = hybrid.test_client()
     assert 'id="trip-search"' in client.get('/').text
@@ -143,6 +179,16 @@ def test_featured_offers_use_persisted_verified_prices_and_hide_expired_cards(hy
             assert page.count('total for 2 adults') == 3
             assert 'R 42 000.00' in page and 'Transfers included' in page
             assert f'dateDeparture={departure}' in page
+            schemas = [json.loads(block) for block in re.findall(
+                r'<script type="application/ld\+json">(.*?)</script>', page, re.S
+            )]
+            trips = [schema for schema in schemas if schema.get('@type') == 'TouristTrip']
+            assert len(trips) == 3
+            for trip in trips:
+                markup_offer = trip['offers']
+                assert markup_offer['price'] == '42000.00'
+                assert markup_offer['priceCurrency'] == 'ZAR'
+                assert 'availability' not in markup_offer
         supplier.quote.assert_not_called()
         record = db.session.get(Setting, SETTING_KEY)
         offers = json.loads(record.value)
@@ -194,7 +240,7 @@ def test_family_guide_links_to_published_resorts_and_prefills_quote(hybrid):
     path = '/guides/family-rooms'
     response = client.get(path)
     assert response.status_code == 200
-    assert '<title>Mauritius Family Holiday Packages from South Africa | Dirk Ross</title>' in response.text
+    assert '<title>Mauritius Family Resort and Room Guide | Dirk Ross</title>' in response.text
     assert 'X-Robots-Tag' not in response.headers
     assert path in client.get('/sitemap.xml').text
     assert 'href="/resorts/canonnier-beachcomber#families"' in response.text

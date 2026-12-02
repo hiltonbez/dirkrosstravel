@@ -302,6 +302,7 @@ def settings():
               ('advisor_street', 'Business street address'), ('advisor_city', 'Business city'),
               ('advisor_postcode', 'Business postal code'), ('advisor_country', 'Business country'),
               ('advisor_service_area', 'Areas served'), ('contact_phone_international', 'Phone in international format'),
+              ('google_site_verification', 'Google Search Console verification token'),
               ('about_meta_description', 'About page search description'),
               ('about_benefits', 'About: advisor benefits (Markdown)'),
               ('about_mauritius', 'About: Mauritius specialty (Markdown)'),
@@ -314,6 +315,7 @@ def settings():
         if (not values['brand_name'] or not values['hero_title'] or any(len(v) > (4000 if key in ABOUT_SECTIONS else 500) for key, v in values.items())
                 or (values['whatsapp_number'] and not re.fullmatch(r'\d{8,15}', values['whatsapp_number']))
                 or (values['contact_phone_international'] and not re.fullmatch(r'\+\d{8,15}', values['contact_phone_international']))
+                or (values['google_site_verification'] and not re.fullmatch(r'[A-Za-z0-9_-]{1,160}', values['google_site_verification']))
                 or (values['contact_email'] and not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', values['contact_email']))):
             flash('Check your site name, heading, email, and WhatsApp number.', 'error')
         else:

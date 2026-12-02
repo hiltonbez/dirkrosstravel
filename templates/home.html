@@ -1,10 +1,26 @@
 {% extends 'base.html' %}{% from 'macros.html' import package_card with context %}
 {% block title %}Mauritius Holiday Packages from South Africa{% endblock %}
 {% block description %}Compare Beachcomber resorts in Mauritius and check live holiday prices for your dates, travellers and South African departure city.{% endblock %}
-{% block seo %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css') }}">{% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}{% endblock %}
+{% block seo %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css') }}">
+{% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}
+{% set root_url = canonical_url(url_for('public.home')) %}
+{% set brand = site.get('brand_name', 'Mauritius Holiday Packages') %}
+<script type="application/ld+json">{{ {'@context': 'https://schema.org', '@graph': [
+  {'@type': 'TravelAgency', '@id': root_url ~ '#agency', 'name': 'Dirk Ross | Flight Centre Independent', 'url': root_url, 'areaServed': 'South Africa', 'telephone': site.get('contact_phone_international', '+27824475370')},
+  {'@type': 'WebSite', '@id': root_url ~ '#website', 'name': brand, 'url': root_url, 'inLanguage': 'en-ZA', 'publisher': {'@id': root_url ~ '#agency'}}
+]}|tojson }}</script>
+{% endblock %}
 {% block content %}
 <div class="{% block home_layout_class %}home-layout{% endblock %}">
-<section class="hero hybrid-hero"><div class="container hero-copy"><p class="hero-eyebrow">BEACHCOMBER HOLIDAYS FROM SOUTH AFRICA</p><h1>{{ site.get('hero_title', 'Mauritius Holiday Packages') }}</h1><p>{{ site.get('hero_subtitle') or 'Compare Beachcomber resorts and check package prices for your dates in rand.' }}</p><div class="hero-actions"><a class="button" href="#trip-search">Check Live Prices</a><a class="button hero-secondary" href="{{ url_for('public.packages') }}">Browse Current Deals</a></div></div></section>
+<section class="hero hybrid-hero">
+{% if request.endpoint == 'public.home' %}
+  <img class="home-hero-image" src="{{ url_for('static', filename='images/mauritius-hero-1200.webp') }}"
+       srcset="{{ url_for('static', filename='images/mauritius-hero-800.webp') }} 800w, {{ url_for('static', filename='images/mauritius-hero-1200.webp') }} 1200w, {{ url_for('static', filename='images/mauritius-hero-1672.webp') }} 1672w"
+       sizes="100vw" alt="" fetchpriority="high">
+{% endif %}
+<div class="container hero-copy"><p class="hero-eyebrow">BEACHCOMBER HOLIDAYS FROM SOUTH AFRICA</p><h1>{{ site.get('hero_title', 'Mauritius Holiday Packages') }}</h1><p>{{ site.get('hero_subtitle') or 'Compare Beachcomber resorts and check package prices for your dates in rand.' }}</p><div class="hero-actions"><a class="button" href="#trip-search">Check Live Prices</a><a class="button hero-secondary" href="{{ url_for('public.packages') }}">Browse Current Deals</a></div></div></section>
 <section class="container home-trip-search" id="trip-search" aria-labelledby="trip-search-heading">
   <h2 id="trip-search-heading">Find prices for your trip</h2>
   <form action="{{ url_for('public.quote_search') }}" method="get">

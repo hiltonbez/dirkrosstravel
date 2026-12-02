@@ -4,13 +4,28 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block document_title %}{% block title %}Mauritius Holiday Packages{% endblock %} | Dirk Ross{% endblock %}</title>
   <meta name="description" content="{% block description %}Explore Mauritius resorts and plan your holiday with Dirk Ross, Flight Centre Independent.{% endblock %}">
+  {% if public_metadata() and error is undefined %}
+  {% set public_url = canonical_url(request.script_root ~ request.path) %}
+  {% set share_path %}{% block social_image %}{{ url_for('static', filename='images/mauritius-hero-1200.webp') }}{% endblock %}{% endset %}
+  {% set sharing_image = canonical_image(share_path|trim) %}
+  <meta property="og:type" content="{% block social_type %}website{% endblock %}">
+  <meta property="og:locale" content="en_ZA">
+  <meta property="og:site_name" content="{{ site.get('brand_name', 'Mauritius Holiday Packages') }}">
+  <meta property="og:title" content="{{ self.document_title() }}">
+  <meta property="og:description" content="{{ self.description() }}">
+  <meta property="og:url" content="{{ public_url }}">
+  {% if sharing_image %}<meta property="og:image" content="{{ sharing_image }}">{% block social_image_alt %}{% endblock %}{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'WebPage', 'url': public_url, 'name': self.document_title()|striptags, 'inLanguage': 'en-ZA'}|tojson }}</script>
+  {% if request.endpoint == 'public.home' and site.get('google_site_verification') %}<meta name="google-site-verification" content="{{ site.google_site_verification }}">{% endif %}
+  {% endif %}
   {% block seo %}<link rel="canonical" href="{{ canonical_url(request.script_root ~ request.path) }}">{% endblock %}
   <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='images/dirk-ross-logo.jpg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css') }}">
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='planning.js') }}"></script>
+  {% if request.endpoint in ('public.resort_finder', 'public.compare') %}<script defer src="{{ url_for('static', filename='planning.js') }}"></script>{% endif %}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

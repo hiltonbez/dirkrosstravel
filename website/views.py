@@ -537,14 +537,15 @@ def sitemap():
     for page in db.session.execute(db.select(Page).where(Page.published.is_(True))).scalars():
         urls.append(url_for('public.guide_detail', slug=page.slug[6:]) if page.slug.startswith('guide-')
                     else url_for('public.page', slug=page.slug))
-    for location in urls:
+    for location in dict.fromkeys(urls):
         SubElement(SubElement(root, 'url'), 'loc').text = canonical_url(location)
     return Response(tostring(root, encoding='utf-8', xml_declaration=True), mimetype='application/xml')
 
 
 @public.get('/robots.txt')
 def robots():
-    return Response('User-agent: *\nDisallow: /admin\nDisallow: /quotes/\nSitemap: ' + canonical_url(url_for('public.sitemap')) + '\n', mimetype='text/plain')
+    return Response('User-agent: *\nDisallow: /admin\nDisallow: /quotes/\nDisallow: /payment-result/\nSitemap: '
+                    + canonical_url(url_for('public.sitemap')) + '\n', mimetype='text/plain')
 
 
 @public.get('/favicon.ico')

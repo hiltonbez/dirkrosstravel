@@ -1,0 +1,9 @@
+{% macro breadcrumbs(items) %}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  {% for name, path in items %}
+    {% if not loop.first %}<span aria-hidden="true">/</span>{% endif %}
+    {% if loop.last %}<span aria-current="page">{{ name }}</span>{% else %}<a href="{{ path }}">{{ name }}</a>{% endif %}
+  {% endfor %}
+</nav>
+<script type="application/ld+json">{{ breadcrumb_schema(items)|tojson }}</script>
+{% endmacro %}

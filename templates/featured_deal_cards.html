@@ -3,6 +3,17 @@
 {% set photo = resort_photo(resort) %}
 {% set image = photo.src if photo else resort.image_url %}
 {% set variants = image|card_image_variants %}
+{% set quote_link = url_for('public.quote_search', resort=resort.code, departure='johannesburg', dateDeparture=deal.offer.departure, dateReturn=deal.offer.returning, nbrAdults=2) %}
+{% set total = '{:.2f}'.format(deal.price.total) %}
+{% set itinerary_name = resort.name ~ ' · Seven nights from Johannesburg' %}
+<script type="application/ld+json">{{ {
+  '@context': 'https://schema.org',
+  '@type': 'TouristTrip',
+  'name': itinerary_name,
+  'description': deal.offer.dates ~ ' · Two adults · ' ~ (deal.price.room|plain) ~ ' · ' ~ (deal.price.meal|plain),
+  'itinerary': {'@type': 'Resort', 'name': resort.name, 'url': canonical_url(url_for('public.resort_detail', slug=resort.slug))},
+  'offers': {'@type': 'Offer', 'name': 'From total for two adults', 'price': total, 'priceCurrency': 'ZAR', 'url': canonical_url(quote_link)}
+}|tojson }}</script>
 <article class="package-card featured-deal-card">
   <a class="card-photo" href="{{ url_for('public.resort_detail', slug=resort.slug) }}">
     <img src="{{ variants.get(400, image) }}" {% if variants %}srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 700px) 100vw, (max-width: 950px) 50vw, 400px"{% endif %} alt="{{ resort.name ~ (' · ' ~ photo.name if photo else '') }}" width="600" height="400" loading="lazy">
@@ -20,7 +31,7 @@
       <li>{{ 'Transfers included' if deal.price.transfers_included is sameas true else 'Transfers not included' if deal.price.transfers_included is sameas false else 'Confirm transfers in your quote' }}</li>
     </ul>
     <div class="deal-card-footer">
-      <a class="button" href="{{ url_for('public.quote_search', resort=resort.code, departure='johannesburg', dateDeparture=deal.offer.departure, dateReturn=deal.offer.returning, nbrAdults=2) }}" aria-label="Check live price for {{ resort.name }}">Check Live Price</a>
+      <a class="button" href="{{ quote_link }}" aria-label="Check live price for {{ resort.name }}">Check Live Price</a>
       <p class="muted">Checked {{ deal.checked }}. Price and availability can change.</p>
     </div>
   </div>

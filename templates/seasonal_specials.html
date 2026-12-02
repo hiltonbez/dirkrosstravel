@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from 'breadcrumbs.html' import breadcrumbs with context %}
 {% block title %}Beachcomber Seasonal Specials and School Holiday Packages{% endblock %}
 {% block description %}Find recently checked Beachcomber deals and compare seven-night Mauritius trips from South Africa for school holidays, Christmas and New Year.{% endblock %}
 {% block seo %}
@@ -8,6 +9,7 @@
 {% endblock %}
 {% block content %}
 <section class="page-heading container packages-intro">
+  {{ breadcrumbs([('Home', url_for('public.home')), ('Packages', url_for('public.packages')), ('Seasonal Specials', request.script_root ~ request.path)]) }}
   <h1>Beachcomber Seasonal Specials</h1>
   <p>See recently checked Mauritius holiday prices or choose a school holiday week and check live prices for your resort, departure city and travellers.</p>
   <div class="planning-actions">

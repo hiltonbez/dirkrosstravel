@@ -77,8 +77,10 @@ def create_app(config=None):
     register_commands(app)
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)
-    from .seo import canonical_url
-    app.add_template_global(canonical_url)
+    from .seo import breadcrumb_schema, canonical_image, canonical_redirect, canonical_url, public_metadata
+    for helper in (breadcrumb_schema, canonical_image, canonical_url, public_metadata):
+        app.add_template_global(helper)
+    app.before_request(canonical_redirect)
 
     @login.user_loader
     def load_user(user_id):

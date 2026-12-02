@@ -2,6 +2,7 @@
 {% from 'resort_media.html' import gallery, room_slide %}
 {% block document_title %}{{ research.title if research else resort.name }} Mauritius | Packages &amp; Quotes | Dirk Ross{% endblock %}
 {% block description %}{{ research.intro if research else resort.description|plain }} Compare rooms, explore facilities and request your Mauritius holiday quote from Dirk Ross.{% endblock %}
+{% block social_image %}{% set photo = resort_photo(resort) %}{{ photo.src if photo else super() }}{% endblock %}
 {% block seo %}
 {% if request.args.get('quote_preview') == 'grey' %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='resort.css') }}">
@@ -11,14 +12,11 @@
 <script src="{{ url_for('static', filename='resort-media.js') }}" defer></script>
 <script src="{{ url_for('static', filename='seasonal-offers.js') }}" defer></script>
 <link rel="canonical" href="{{ canonical_url(url_for('public.resort_detail', slug=resort.slug)) }}">
-<meta property="og:title" content="{{ research.title if research else resort.name }} | Dirk Ross">
-<meta property="og:description" content="{{ research.intro if research else resort.description|plain }}">
-<meta property="og:url" content="{{ request.base_url }}">
-{% if research and research.image_verified %}<meta property="og:image" content="{{ resort.image_url }}">{% endif %}
-{% set breadcrumbs = {'@context':'https://schema.org','@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':1,'name':'Home','item':url_for('public.home',_external=True)},{'@type':'ListItem','position':2,'name':'Mauritius resorts','item':url_for('public.resorts',_external=True)},{'@type':'ListItem','position':3,'name':resort.name,'item':request.base_url}]} %}
-<script type="application/ld+json">{{ breadcrumbs|tojson }}</script>
-{% if research %}{% set hotel = {'@context':'https://schema.org','@type':'Hotel','name':research.title,'description':research.intro,'url':request.base_url,'address':{'@type':'PostalAddress','addressLocality':research.area,'addressCountry':'MU'}} %}
+{% if public_metadata() %}
+<script type="application/ld+json">{{ breadcrumb_schema([('Home', url_for('public.home')), ('Mauritius resorts', url_for('public.resorts')), (resort.name, request.script_root ~ request.path)])|tojson }}</script>
+{% if research %}{% set hotel = {'@context':'https://schema.org','@type':'Resort','name':resort.name,'description':research.intro,'url':canonical_url(request.script_root ~ request.path),'address':{'@type':'PostalAddress','addressLocality':resort.location,'addressCountry':'MU'}} %}
 <script type="application/ld+json">{{ hotel|tojson }}</script>{% endif %}
+{% endif %}
 {% endblock %}
 {% block content %}
 <article class="resort-resource">

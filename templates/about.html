@@ -17,16 +17,12 @@
 {% block seo %}
 <link rel="stylesheet" href="{{ url_for('static', filename='about.css') }}">
 <link rel="canonical" href="{{ canonical_url(url_for('public.page', slug='about')) }}">
-<meta property="og:type" content="profile">
-<meta property="og:title" content="{{ page.title }}">
-<meta property="og:description" content="{{ site.get('about_meta_description', '') }}">
-<meta property="og:url" content="{{ url_for('public.page', slug='about', _external=True) }}">
-<meta property="og:image" content="{{ url_for('static', filename='images/about/dirk-profile-960.webp', _external=True) }}">
-<meta property="og:image:alt" content="Dirk Ross, independent travel advisor">
-<meta name="twitter:card" content="summary_large_image">
 {% set breadcrumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': url_for('public.home', _external=True)}, {'@type': 'ListItem', 'position': 2, 'name': 'About Dirk', 'item': url_for('public.page', slug='about', _external=True)}]} %}
 <script type="application/ld+json">{{ breadcrumbs|tojson }}</script>
 {% endblock %}
+{% block social_type %}profile{% endblock %}
+{% block social_image %}{{ url_for('static', filename='images/about/dirk-profile-960.webp') }}{% endblock %}
+{% block social_image_alt %}<meta property="og:image:alt" content="Dirk Ross, independent travel advisor">{% endblock %}
 {% block content %}
 <div class="about-redesign" itemscope itemtype="https://schema.org/ProfilePage">
   <link itemprop="url" href="{{ url_for('public.page', slug='about', _external=True) }}">
