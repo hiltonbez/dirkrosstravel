@@ -113,7 +113,13 @@ def test_analytics_only_loads_on_public_production_pages(hybrid):
 
 def test_home_search_prefills_dates_and_party(hybrid):
     client = hybrid.test_client()
-    assert 'id="trip-search"' in client.get('/').text
+    homepage = client.get('/').text
+    hero = homepage.split('<div class="hero-advisor">', 1)[1].split('</section>', 1)[0]
+    trip_search = homepage.split('id="trip-search"', 1)[1].split('</section>', 1)[0]
+    assert 'Flight Centre Independent' in hero and 'of travel experience' in hero
+    assert 'href="tel:+27824475370"' in hero
+    assert 'home-search-trust' not in trip_search
+    assert 'action="/quote-search"' in trip_search
     start = date.today() + timedelta(days=30)
     end = start + timedelta(days=7)
     response = client.get('/quote-search', query_string={
