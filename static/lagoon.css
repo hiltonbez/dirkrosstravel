@@ -178,7 +178,7 @@ main :is(.home-trip-search, .packages-intro, .resort-media-band, .resort-room-ba
 .compare-table th { background: var(--concierge-sage); color: var(--ink); }
 .compare-table td { background: var(--concierge-paper); }
 .home-search-trust { border-color: var(--line); }
-.advisor-strip, .resort-jump-nav { background: var(--concierge-sage); }
+.resort-jump-nav { background: var(--concierge-sage); }
 main :is(.package-card, .seasonal-offer, .supplier-room) {
   background: var(--concierge-paper);
   border: 1px solid var(--line);

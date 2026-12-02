@@ -77,12 +77,16 @@
 .home-search-trust {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
+  align-items: center;
+  gap: 0 20px;
   margin-top: 20px;
-  padding-top: 12px;
+  padding-top: 6px;
   border-top: 1px solid #e5ddd0;
+  color: var(--muted);
+  font-size: 14px;
 }
 .home-search-trust .text-link { min-height: 44px; align-content: center; }
+.home-search-trust svg { width: 16px; height: 16px; }
 .home-layout > .start-section,
 .home-layout > .container.section,
 .home-layout > .hybrid-offers > .container,
