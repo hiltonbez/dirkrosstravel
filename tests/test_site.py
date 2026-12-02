@@ -291,6 +291,30 @@ def test_supplier_error_preserves_search_for_retry_and_enquiry(app, client):
     assert supplier.quote.call_count == 2
 
 
+def test_quote_results_show_comparable_rooms_and_flight_times(app, client):
+    app.config['SELF_SERVICE_BOOKING'] = False
+    trip = valid_search()
+    flight = {'carrier': 'Air Mauritius', 'flightRefNr': 'MK852', 'fromArptCode': 'JNB', 'toArptCode': 'MRU',
+              'depDateTime': trip['dateDeparture'] + 'T10:00', 'arrDateTime': trip['dateDeparture'] + 'T16:00'}
+    room = {'accomProductName': 'Ocean Room', 'roomStatus': 'Currently Available', 'roomObjRef': 'room-ref',
+            'packages': [{'packageDesc': 'Half board', 'packagePriceZARFrom': 41000},
+                         {'packageDesc': 'All-inclusive', 'packagePriceZARFrom': 48000}]}
+    app.extensions['beachcomber'].quote = Mock(return_value={
+        'quoteRef': 'COMPARISON', 'public_booking': True,
+        'roomOptions': [room, {'accomProductName': 'Family Suite', 'roomStatus': 'On request'}],
+        'flight_options': {'current': [flight], 'alternatives': [[{**flight, 'flightRefNr': 'MK854'}]]},
+    })
+    page = client.post('/quote', data={**trip, 'csrf_token': csrf(client, '/quote-search')}, follow_redirects=True).text
+    assert 'href="#room-options">Compare room options' in page
+    assert 'href="#quote-flight-heading">Compare flight options' in page
+    room_list = re.search(r'<ul class="quote-room-list".*?</ul>', page, re.S)[0]
+    assert 'href="#quote-room-0"' in room_list and 'R 41,000.00' in room_list
+    assert 'href="#quote-room-1"' in room_list and 'Price on request' in room_list
+    alternate = re.search(r'<summary>\s*<strong>Alternative 1.*?</summary>', page, re.S)[0]
+    assert all(value in alternate for value in ('MK854', 'JNB', 'MRU', '10:00', '16:00'))
+    assert 'Continue to booking' not in page
+
+
 def test_quote_ownership_and_expiry(app, client):
     app.extensions['beachcomber'].quote = Mock(return_value={'quoteRef': 'QR-123', 'roomOptions': []})
     data = valid_search()

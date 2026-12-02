@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block title %}Your Quote{% endblock %}
-{% block seo %}<link rel="stylesheet" href="{{ url_for('static', filename='quote-summary.css', v='2') }}">{% endblock %}
+{% block seo %}<link rel="stylesheet" href="{{ url_for('static', filename='quote-concierge.css') }}"><link rel="stylesheet" href="{{ url_for('static', filename='quote-summary.css', v='3') }}">{% endblock %}
 {% block content %}
 {% macro start_booking(index) %}
 <form method="post" action="{{ url_for('booking.start', quote_id=quote.id) }}">
@@ -9,17 +9,25 @@
   <button type="submit" class="button">Continue to booking</button>
 </form>
 {% endmacro %}
-<section class="container section quote-result-page"><p class="eyebrow">YOUR MAURITIUS HOLIDAY</p><h1>{{ result.get('hotelName', 'Your resort quote') }}</h1>
 {% set trip = quote.request %}
+{% set rooms = result.get('roomOptions', []) %}
+{% set has_flights = result.get('airGDS') or 'flight_options' in result %}
+<section class="container quote-concierge quote-result-page" aria-labelledby="quote-title">
+<header class="quote-concierge-panel">
+<div class="quote-concierge-content">
+<h1 id="quote-title">{{ result.get('hotelName') or 'Your Mauritius quote' }}</h1>
 <p class="lead">{{ (result.get('travelFromDate') or trip.get('dateDeparture', ''))[:10] }} to {{ (result.get('travelToDate') or trip.get('dateReturn', ''))[:10] }}</p>
 {% if trip.get('nbrAdults') %}<p>{{ trip.nbrAdults }} {{ 'adult' if trip.nbrAdults|int == 1 else 'adults' }}{% if trip.get('nbrChildren', '0')|int %}, {{ trip.nbrChildren }} {{ 'child' if trip.nbrChildren|int == 1 else 'children' }}{% endif %}{% if trip.get('nbrInfants', '0')|int %}, {{ trip.nbrInfants }} {{ 'infant' if trip.nbrInfants|int == 1 else 'infants' }}{% endif %} · {% if trip.get('includeAir') in ('on', 'true', true) %}Flights requested from {{ trip.get('departureCity', '')|title }}{% else %}Resort only{% endif %}</p>{% endif %}
 <p class="muted">Reference {{ result.quoteRef }} · Checked {{ checked.strftime('%d %b %Y at %H:%M') }} SAST. Prices and availability can change.</p>
-<p><a class="button secondary" href="{{ url_for('public.quote_edit', quote_id=quote.id) }}">Change Search</a></p>
+<a class="text-link" href="{{ url_for('public.quote_edit', quote_id=quote.id) }}">Change Search</a>
+</div>
+<div class="quote-concierge-photo"><img src="{{ url_for('static', filename='images/mauritius-hero-800.webp') }}" width="800" height="450" alt="" decoding="async"></div>
+</header>
 <section class="quote-summary" aria-labelledby="package-summary-heading">
   <h2 id="package-summary-heading">Your package at a glance</h2>
   {% if featured_option %}
   <p class="quote-summary-price">{{ featured_option.total|quoted_rand }}</p>
-  <p>From total for everyone travelling{% if featured_option.per_person %} · {{ featured_option.per_person|quoted_rand }} per person from{% endif %}</p>
+  <p>From total for everyone travelling{% if featured_option.per_person %}<br>{{ featured_option.per_person|quoted_rand }} per person from{% endif %}</p>
   <p><strong>{{ featured_option.room|plain }}</strong> · {{ featured_option.meal|plain }}</p>
   {% else %}
   <p>Any options listed below still need a price or availability check.</p>
@@ -42,9 +50,9 @@
     {% if featured_option %}
       {% set can_book = config.SELF_SERVICE_BOOKING and result.get('public_booking') and result.roomOptions[featured_option.index].get('roomObjRef') %}
       {% if can_book %}{{ start_booking(featured_option.index) }}{% endif %}
-      <a class="{{ 'text-link' if can_book else 'button' }}" href="#quote-room-{{ featured_option.index }}">View Room and Meal Plans</a>
     {% endif %}
-    {% if result.get('airGDS') or 'flight_options' in result %}<a class="text-link" href="#quote-flight-heading">View Flights</a>{% endif %}
+    {% if rooms %}<a class="button" href="#room-options">Compare room options</a>{% endif %}
+    {% if has_flights %}<a class="text-link" href="#quote-flight-heading">Compare flight options</a>{% endif %}
     <a class="text-link" href="{{ url_for('public.contact', quote_id=quote.id) }}">Ask Dirk About This Quote</a>
   </div>
 </section>
@@ -63,12 +71,26 @@
   {% else %}<h2>Price rechecked</h2><p>Beachcomber did not return a matching room and meal plan to compare. See the latest options below.</p>{% endif %}
 </div>
 {% endif %}
-{% include 'quote_flights.html' %}
-<div class="quote-results" id="room-options" tabindex="-1">
-  {% for room in result.get('roomOptions', []) %}
+<section class="quote-results" id="room-options" tabindex="-1" aria-labelledby="quote-room-heading">
+  <div class="quote-section-heading">
+    <h2 id="quote-room-heading">Room options</h2>
+    {% if has_flights %}<a class="text-link" href="#quote-flight-heading">Compare flight options</a>{% endif %}
+  </div>
+  {% if rooms|length > 1 %}
+  <ul class="quote-room-list" role="list" aria-label="Room prices at a glance">
+    {% for room in rooms %}
+    {% set total = room_totals[loop.index0]|quoted_rand %}
+    <li><a href="#quote-room-{{ loop.index0 }}">
+      <span><strong>{{ room.get('accomProductName') or 'Room option' }}</strong><small>{{ room.get('roomStatus') or 'Check availability' }}</small></span>
+      <span class="quote-room-list-price">{% if total %}<small>Total from</small><strong>{{ total }}</strong>{% else %}Price on request{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% for room in rooms %}
   <article class="room-option" id="quote-room-{{ loop.index0 }}">
     <div class="section-heading">
-      <h2>{{ room.get('accomProductName', 'Room option') }}</h2>
+      <h3>{{ room.get('accomProductName') or 'Room option' }}</h3>
       <span class="status">{{ room.get('roomStatus', 'Check availability') }}</span>
     </div>
     {% if room.get('accomProdDescription') %}<p>{{ room.accomProdDescription|plain }}</p>{% endif %}
@@ -81,7 +103,7 @@
       {% set total = option.get('packagePriceZARFrom')|quoted_rand %}
       {% set person = option.get('pricePerPersonZARFrom')|quoted_rand %}
       <li>
-        <h3>{{ option.get('packageDesc')|default('Meal plan', true)|plain }}</h3>
+        <h4>{{ option.get('packageDesc')|default('Meal plan', true)|plain }}</h4>
         {% if total %}<p><strong>{{ total }}</strong> <span>Total package from</span></p>
         {% else %}<p>Ask Dirk for the package total</p>{% endif %}
         {% if person %}<p>{{ person }} <span>Per person from</span></p>{% endif %}
@@ -97,7 +119,8 @@
     </div>
   </article>
   {% else %}
-  <div class="empty-state"><h2>No room options returned</h2><p>Try different dates or ask Dirk for help.</p><a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a></div>
+  <div class="empty-state"><h3>No room options returned</h3><p>Try different dates or ask Dirk for help.</p><a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a></div>
   {% endfor %}
-</div>
+</section>
+{% include 'quote_flights.html' %}
 </section>{% endblock %}

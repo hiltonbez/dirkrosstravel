@@ -1,69 +1,122 @@
-.quote-result-page { overflow-wrap: anywhere; }
-.quote-itinerary-label { display: none; }
-
-.quote-summary {
-  padding: clamp(20px, 4vw, 38px);
-  background: #faf8f4;
-  color: #11283b;
-  border: 1px solid #e5ddd0;
-  border-radius: 10px;
+.quote-result-page {
+  --quote-paper: #f8f5ef;
+  --quote-ivory: #fffdf8;
+  overflow-wrap: anywhere;
 }
-.quote-summary p { margin-bottom: 10px; }
-.quote-summary-price {
-  font-size: clamp(2rem, 6vw, 3rem);
-  font-weight: 700;
-  line-height: 1.1;
+.quote-result-page :is(#room-options, #quote-flight-heading, .room-option[id]) { scroll-margin-top: 110px; }
+.quote-result-page :is(.quote-summary, .room-option, .empty-state) {
+  padding: clamp(16px, 3.5vw, 32px);
+  border: 1px solid var(--concierge-line);
+  border-radius: 12px;
+  background: var(--quote-ivory);
+  color: var(--concierge-ink);
 }
-.quote-summary-actions {
+.quote-result-page .quote-summary {
+  margin-top: 18px;
+  background: var(--quote-paper);
+}
+.quote-result-page .quote-concierge-content p,
+.quote-result-page .quote-summary p { margin-bottom: 10px; }
+.quote-result-page :is(.quote-summary h2, .quote-section-heading h2) {
+  font: 400 clamp(25px, 4vw, 34px) / 1.15 Georgia, serif;
+  letter-spacing: -.02em;
+}
+.quote-result-page .quote-summary-price {
+  font: 400 clamp(32px, 6vw, 48px) / 1.1 Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+.quote-result-page .text-link { color: var(--concierge-green); min-height: 44px; }
+.quote-result-page .button {
+  color: var(--quote-ivory);
+  background: var(--concierge-green);
+  border-color: var(--concierge-green);
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+}
+.quote-result-page .button.secondary { background: transparent; color: var(--concierge-green); }
+.quote-result-page .button:hover:not(:disabled) { background: #103d32; color: var(--quote-ivory); }
+.quote-result-page :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--concierge-green);
+  outline-offset: 3px;
+}
+.quote-result-page .quote-summary-actions,
+.quote-result-page .quote-section-heading,
+.quote-result-page .quote-flight-carrier {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 12px 20px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.quote-result-page .quote-summary-actions { justify-content: flex-start; margin: 16px 0 0; }
+.quote-result-page .quote-summary-actions form { margin: 0; }
+.quote-result-page .quote-section-heading h2 { margin: 0; }
+.quote-result-page .quote-results { margin: 30px 0; }
+.quote-result-page .quote-results .room-option { margin: 16px 0; }
+.quote-result-page .room-option .section-heading { gap: 8px 18px; }
+.quote-result-page .room-option .section-heading h3 { margin: 0; font-size: clamp(20px, 3vw, 25px); }
+.quote-result-page .room-option .status { white-space: normal; }
+.quote-result-page :is(.quote-room-list, .quote-meal-options, .quote-flight-legs) {
+  list-style: none;
+  padding: 0;
   margin: 16px 0;
 }
-.quote-summary-actions .button { text-align: center; }
-.quote-summary-actions form { margin: 0; }
-.quote-summary-detail { margin-block: 10px; }
-.quote-summary-detail summary { min-height: 44px; padding-block: 10px; }
-.quote-meal-options { list-style: none; margin: 18px 0; padding: 0; }
-.quote-meal-options li {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr;
-  gap: 6px 20px;
-  padding: 12px;
-  border-bottom: 1px solid #e5ddd0;
+.quote-result-page .quote-room-list {
+  border: 1px solid var(--concierge-line);
+  border-radius: 10px;
+  background: var(--quote-paper);
 }
-.quote-meal-options li:nth-child(odd) { background: #faf8f4; }
-.quote-meal-options h3, .quote-meal-options p { margin: 0; }
-.quote-meal-options h3 { font-size: 1rem; }
-.quote-meal-options span { display: block; font-size: .85rem; color: #485157; }
+.quote-result-page .quote-room-list li + li { border-top: 1px solid var(--concierge-line); }
+.quote-result-page .quote-room-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 14px;
+  color: var(--concierge-green);
+}
+.quote-result-page .quote-room-list a:hover strong { text-decoration: underline; }
+.quote-result-page .quote-room-list-price { text-align: right; font-variant-numeric: tabular-nums; }
+.quote-result-page :is(.quote-room-list small, .quote-airport small) {
+  display: block;
+  color: var(--concierge-muted);
+}
+.quote-result-page .quote-meal-options li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding: 12px;
+  border-bottom: 1px solid var(--concierge-line);
+}
+.quote-result-page .quote-meal-options li:nth-child(odd) { background: var(--quote-paper); }
+.quote-result-page .quote-meal-options :is(h4, p) { margin: 0; font-size: 1rem; }
+.quote-result-page .quote-meal-options p { font-variant-numeric: tabular-nums; }
+.quote-result-page .quote-meal-options span { display: block; font-size: .85rem; color: var(--concierge-muted); }
+.quote-result-page .quote-flight-legs li {
+  padding: 12px;
+  background: var(--quote-paper);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.quote-result-page :is(.quote-flight-route, .quote-flight-preview) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin-top: 6px;
+}
+.quote-result-page .quote-flight-route > span { align-self: center; color: var(--concierge-green); }
+.quote-result-page :is(.quote-airport, .quote-flight-preview small) { display: block; }
+.quote-result-page .quote-airport > span { display: block; font-variant-numeric: tabular-nums; }
+.quote-result-page .supplier-details summary { min-height: 44px; padding-block: 10px; }
+.quote-result-page .quote-flight-alternative { margin-block: 10px; }
+.quote-result-page .quote-flight-preview { margin-inline-start: 14px; font-variant-numeric: tabular-nums; }
+
 @media (max-width: 540px) {
-  .quote-meal-options li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .quote-meal-options h3 { grid-column: 1 / -1; }
-  .quote-summary-actions form { width: 100%; }
-  .quote-summary-actions .button { width: 100%; justify-content: center; }
-  .quote-result-page .status { white-space: normal; }
-  .quote-itinerary,
-  .quote-itinerary tbody,
-  .quote-itinerary tr { display: block; }
-  .quote-itinerary thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .quote-itinerary tbody tr {
-    padding-block: 8px;
-    border-top: 1px solid var(--line);
-  }
-  .quote-itinerary td {
-    display: grid;
-    grid-template-columns: minmax(70px, 1fr) minmax(0, 2fr);
-    align-items: start;
-    gap: 10px;
-    padding: 6px 0;
-    border: 0;
-  }
-  .quote-itinerary-label { display: block; }
+  .quote-result-page .quote-meal-options li { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quote-result-page .quote-meal-options h4 { grid-column: 1 / -1; }
+  .quote-result-page .quote-summary-actions :is(form, .button) { width: 100%; }
+  .quote-result-page .quote-flight-alternative { padding-inline: 10px; }
 }

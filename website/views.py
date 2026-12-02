@@ -405,6 +405,16 @@ def quoted_rand(value):
     return f'R {amount:,.2f}' if amount is not None else ''
 
 
+@public.app_template_filter('flight_local_time')
+def flight_local_time(value):
+    if not value:
+        return ''
+    try:
+        return datetime.fromisoformat(str(value)).strftime('%d %b %Y, %H:%M')
+    except ValueError:
+        return str(value)
+
+
 def available_quote_option(result):
     best = None
     for index, room in enumerate(result.get('roomOptions', [])):
@@ -416,6 +426,12 @@ def available_quote_option(result):
                 best = dict(index=index, total=amount, room=room['accomProductName'], meal=package['packageDesc'],
                             per_person=quote_price(package.get('pricePerPersonZARFrom')))
     return best
+
+
+def room_price_totals(rooms):
+    return [min((total for package in room.get('packages', [])
+                 if (total := quote_price(package.get('packagePriceZARFrom'))) is not None),
+                default=None) for room in rooms]
 
 
 def comparable_quote_price(original, refreshed):
@@ -473,6 +489,7 @@ def quote_result(quote_id):
         analytics_event = 'quote_checked'
     return render_template('quote.html', quote=quote, result=quote.result, checked=checked,
                            analytics_event=analytics_event,
+                           room_totals=room_price_totals(quote.result.get('roomOptions', [])),
                            featured_option=available_quote_option(quote.result))
 
 
