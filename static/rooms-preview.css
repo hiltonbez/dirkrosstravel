@@ -36,6 +36,62 @@
 @media(max-width:700px){.room-detail-amenities{grid-template-columns:1fr}}
 .room-detail-dialog .room-detail-note{font-size:13px;color:#667981}
 .room-detail-plans img{width:100%;height:auto;object-fit:contain;display:block}
+.room-floor-plans { margin: 24px 0; }
+.room-floor-plans h3 { margin-bottom: 10px; }
+.room-floor-plans ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.room-floor-plans a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 9px 12px;
+  border: 1px solid #c9d4ce;
+  border-radius: 5px;
+  background: #fff;
+  color: #164c40;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.room-floor-plans a:hover span { text-decoration: underline; }
+.room-floor-plans a svg { flex: none; width: 16px; height: 16px; }
+.floor-plan-viewer {
+  box-sizing: border-box;
+  width: min(900px, 95vw);
+  max-width: 95vw;
+  max-height: 92dvh;
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid #c9d4ce;
+  border-radius: 10px;
+  background: #fff;
+  color: #172e28;
+  overflow: auto;
+}
+.floor-plan-viewer::backdrop { background: rgb(17 37 32 / 72%); }
+.floor-plan-viewer header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.floor-plan-viewer h2 { margin: 0; font-size: clamp(19px, 4vw, 26px); overflow-wrap: anywhere; }
+.floor-plan-viewer button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #c9d4ce;
+  border-radius: 5px;
+  background: #fff;
+  color: #164c40;
+}
+.floor-plan-viewer img:not([hidden]) { display: block; max-width: 100%; max-height: 63dvh; margin: 12px auto 0; object-fit: contain; }
+.floor-plan-viewer-links { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.floor-plan-viewer-links a { min-height: 44px; color: #164c40; text-decoration: underline; }
+.floor-plan-credit { margin: 0; color: #4d6158; font-size: 13px; }
+@media (max-width: 560px) { .room-floor-plans ul { grid-template-columns: 1fr; } }
 @media(max-width:700px){.room-detail-dialog{padding:22px}.room-detail-dialog h2{font-size:23px}.room-detail-photos,.room-detail-facts{grid-template-columns:1fr}.rooms-preview-track h3{font-size:15px;overflow-wrap:anywhere}}
 .resort-resource .rooms-preview-track h3{font-size:21px;line-height:1.5;margin:18px 0 5px;font-weight:700}
 .rooms-preview-track p{font-size:15px;color:#667981;margin:0}

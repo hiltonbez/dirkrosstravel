@@ -6,9 +6,9 @@
 {% block seo %}
 {% if request.args.get('quote_preview') == 'grey' %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='resort.css', v='2') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='rooms-preview.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='rooms-preview.css', v='2') }}">
 <script src="{{ url_for('static', filename='rooms-preview.js') }}" defer></script>
-<script src="{{ url_for('static', filename='room-details.js') }}" defer></script>
+<script src="{{ url_for('static', filename='room-details.js', v='2') }}" defer></script>
 <script src="{{ url_for('static', filename='resort-media.js') }}" defer></script>
 <script src="{{ url_for('static', filename='seasonal-offers.js') }}" defer></script>
 <link rel="canonical" href="{{ canonical_url(url_for('public.resort_detail', slug=resort.slug)) }}">
@@ -33,7 +33,7 @@
   {% if verified_photos %}{% elif not research or not research.image_verified %}<p class="container resort-photo-caption">Mauritius travel inspiration. This photograph is not verified as {{ resort.name }}.</p>{% endif %}
   <div class="container"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{{ url_for('public.home') }}">Home</a><span>/</span><a href="{{ url_for('public.resorts') }}">Mauritius resorts</a><span>/</span><span aria-current="page">{{ resort.name }}</span></nav></div>
   <nav class="resort-jump-nav" aria-label="Resort information"><div class="container">
-    {% if dirks_take or resort.advisor_notes %}<a href="#dirks-take">Dirk's Take</a>{% endif %}<a href="#packages">Packages</a>{% if research %}<a href="#facts">Quick facts</a><a href="#rooms">Rooms</a><a href="#dining">Dining</a><a href="#families">Families</a><a href="#activities">Beach &amp; activities</a>{% endif %}<a href="#alternatives">Compare</a><a href="#quote">Get a quote</a>
+    {% if dirks_take or resort.advisor_notes %}<a href="#dirks-take">Dirk's Take</a>{% endif %}<a href="#packages">Packages</a>{% if research %}<a href="#facts">Quick facts</a>{% endif %}{% if research or floor_plans %}<a href="#rooms">Rooms</a>{% endif %}{% if research %}<a href="#dining">Dining</a><a href="#families">Families</a><a href="#activities">Beach &amp; activities</a>{% endif %}<a href="#alternatives">Compare</a><a href="#quote">Get a quote</a>
   </div></nav>
   {% if resort.unavailable_from and resort.unavailable_to %}<div class="container resort-notice" role="note"><strong>Planned closure</strong><p>{{ resort.name }} is scheduled to close from {{ resort.unavailable_from }} to {{ resort.unavailable_to }}. Ask Dirk about alternatives for affected dates.</p></div>{% elif research and research.get('closure_from') %}<div class="container resort-notice" role="note"><strong>Planned closure</strong><p>{{ research.caution }}</p></div>{% endif %}
   {% if research %}
@@ -80,6 +80,18 @@
   {% if faqs %}<section class="container section resort-faq"><div class="resort-media-band resort-headed-panel"><h2 class="resort-icon-heading"><i data-lucide="circle-help" aria-hidden="true"></i>{{ resort.name }}: your questions</h2><div class="seasonal-glance-grid resort-info-grid">{% for question, answer in faqs %}<div><i data-lucide="circle-help" aria-hidden="true"></i><div><h3>{{ question }}</h3><p>{{ answer }}</p></div></div>{% endfor %}</div></div></section>{% endif %}
 </article>
 {% include 'room_details.html' %}
+{% if floor_plans %}
+<dialog class="floor-plan-viewer" aria-labelledby="floor-plan-dialog-title">
+  <header><h2 id="floor-plan-dialog-title"></h2><form method="dialog"><button type="submit" aria-label="Close floor plan" autofocus><i data-lucide="x" aria-hidden="true"></i></button></form></header>
+  <img data-floor-image alt="">
+  <p data-floor-error role="status" hidden>The floor plan image couldn’t load. You can try the official room page below.</p>
+  <div class="floor-plan-viewer-links">
+    <a class="text-link" data-floor-full target="_blank" rel="noopener">Open full size</a>
+    <a class="text-link" data-floor-source target="_blank" rel="noopener">Official room details</a>
+  </div>
+  <p class="floor-plan-credit">Floor plan © Beachcomber Resorts &amp; Hotels</p>
+</dialog>
+{% endif %}
 {% if media %}<dialog class="resort-viewer" aria-label="Resort photograph viewer">
 <div class="resort-viewer-toolbar"><span data-photo-counter></span><button type="button" data-photo-close aria-label="Close photograph" title="Close"><i data-lucide="x"></i></button></div>
 <div class="resort-viewer-stage"><button type="button" data-photo-prev aria-label="Previous photograph" title="Previous"><i data-lucide="chevron-left"></i></button><img data-photo-full alt=""><button type="button" data-photo-next aria-label="Next photograph" title="Next"><i data-lucide="chevron-right"></i></button></div>

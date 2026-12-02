@@ -1,4 +1,5 @@
 import json
+import re
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -19,6 +20,59 @@ ADMIN_GALLERIES = {
     'CAN': ('canonnier-beachcomber', ['Canonnier_aerial_4.jpg', 'canonnier_25_reception.jpg', 'canonnier_pool7.jpg', 'canonnier_beach4.jpg']),
     'MAU': ('mauricia-beachcomber', ['mauricia_beach5.jpg', 'mauricia_reception_arrival1-25.jpg', 'mauricia_pool14.jpg', 'mauricia_aerial2-25.jpg']),
 }
+
+# Legacy photo categories that identify exactly one current supplier room.
+ROOM_PLAN_ALIASES = {
+    'DIN': {'beachfront senior suite': 'senior-suite-beachfront', 'zen junior suite': 'zen-suite-adult-only'},
+    'PAR': {'beachfront junior suite': 'junior-suite-beachfront', 'paradis room (bay facing)': 'paradis-bay-view',
+            'paradis suite (beachfront)': 'paradis-suite-beachfront'},
+    'TAB': {'senior beachfront suite with pool': 'beachfront-senior-suite-pool'},
+    'SHA': {'shandrani for 2 - bay-facing room': 'bay-view-room-0', 'shandrani for 2 - beach-facing room': 'beach-room-0',
+            'deluxe room (ground floor)': 'deluxe-ground-floor', 'tropical room (ground floor)': 'tropical-ground-floor-room'},
+    'VIC': {'deluxe room (second floor)': 'deluxe-room', 'deluxe room (ground floor)': 'deluxe-ground-floor',
+            'superior room (first floor)': 'superior-room-first-floor'},
+    'CAN': {'garden-facing standard room': 'standard-garden', 'sea-facing superior room': 'superior-sea-facing',
+            'sea-facing deluxe room': 'deluxe-sea-facing-room', 'standard room (sea facing)': 'standard-sea-facing'},
+}
+
+
+def official_room_plans(resort, upload_root):
+    gallery = ADMIN_GALLERIES.get(resort.code)
+    if not gallery:
+        return []
+    resort_slug = gallery[0]
+    supplier_slug = resort_slug + '-luxury' if resort.code == 'RP' else resort_slug
+    folder_name = 'beachcomber-' + resort_slug.removesuffix('-beachcomber') + '-floor-plans'
+    folder = Path(upload_root) / folder_name
+    if folder.is_symlink():
+        return []
+    try:
+        items = json.loads((folder / 'source-manifest.json').read_text(encoding='utf-8'))['items']
+    except (OSError, ValueError, TypeError, KeyError):
+        return []
+
+    plans = {}
+    for item in items if isinstance(items, list) else []:
+        if not isinstance(item, dict):
+            continue
+        filename = item.get('filename', '')
+        caption = item.get('caption', '')
+        room_url = item.get('room_url', '')
+        asset_url = item.get('url', '')
+        if not all(isinstance(value, str) for value in (filename, caption, room_url, asset_url)):
+            continue
+        prefix = f'https://www.beachcomber-hotels.com/en/hotel/{supplier_slug}/room/'
+        slug = room_url.removeprefix(prefix)
+        image = folder / filename
+        if (not room_url.startswith(prefix) or not re.fullmatch(r'[a-z0-9-]+', slug)
+                or not asset_url.startswith('https://cdn.beachcomber-hotels.com/')
+                or not caption.endswith(' floor plan') or not re.fullmatch(r'[a-z0-9-]+\.(?:jpg|png|webp)', filename)
+                or image.is_symlink() or not image.is_file()):
+            continue
+        plans[slug] = dict(slug=slug, room=caption.removesuffix(' floor plan'), name=caption,
+                           src=f'/static/uploads/{folder_name}/{filename}', source=asset_url, room_url=room_url,
+                           note='Room layout illustration from Beachcomber Resorts & Hotels.')
+    return list(plans.values())
 
 
 def admin_gallery(resort):
@@ -185,7 +239,7 @@ def featured_photo(resort, research):
     return next((row for row in photos if row['name'] == preferred), photos[0] if photos else None)
 
 
-def room_details(resort, research, media):
+def room_details(resort, research, media, floor_plans=()):
     rooms = mauricia_rooms() if resort.code == 'MAU' else research.get('rooms', []) if research else []
     library, _ = admin_gallery(resort)
     def label(photo):
@@ -194,6 +248,9 @@ def room_details(resort, research, media):
         name = label(photo)
         return next((room for room in rooms if room['name'].casefold() == name), None)
     photos = [photo for photo in media if photo['category'] == 'room']
+    official_by_name = {plan['room'].casefold(): plan for plan in floor_plans}
+    official_by_slug = {plan['slug']: plan for plan in floor_plans}
+    aliases = ROOM_PLAN_ALIASES.get(resort.code, {})
     details = []
     for index, photo in enumerate(photos):
         facts = match(photo)
@@ -203,7 +260,8 @@ def room_details(resort, research, media):
             extras = [admin_photo(item, library) for item in facts['photos']]
             matching += [item for item in extras if item['src'] not in {row['src'] for row in matching}
                          and (root / item['src'].lstrip('/')).is_file()]
-        plans = [item for item in media if item['category'] == 'plan' and label(item) == label(photo)]
+        plan = official_by_name.get(label(photo)) or official_by_slug.get(aliases.get(label(photo)))
+        plans = [plan] if plan else [item for item in media if item['category'] == 'plan' and label(item) == label(photo)]
         details.append(dict(id=index, name=photo.get('room') or photo['name'], facts=facts,
                             photos=matching, plans=plans))
     return details

@@ -104,6 +104,34 @@ def test_room_details_only_match_known_categories_and_plans():
     assert rows[1]['facts'] is None and rows[1]['plans'] == []
 
 
+def test_official_floor_plans_show_exact_room_names_and_reject_other_resorts(app, tmp_path):
+    import json
+
+    app.config['UPLOAD_FOLDER'] = str(tmp_path)
+    folder = tmp_path / 'beachcomber-victoria-floor-plans'
+    folder.mkdir(parents=True)
+    (folder / 'deluxe-ground-floor.jpg').write_bytes(b'plan file')
+    (folder / 'wrong-resort.jpg').write_bytes(b'wrong resort')
+    supplier = 'https://www.beachcomber-hotels.com/en/hotel/'
+    asset = 'https://cdn.beachcomber-hotels.com/plan.jpg'
+    (folder / 'source-manifest.json').write_text(json.dumps({'items': [
+        {'filename': 'deluxe-ground-floor.jpg', 'caption': 'Deluxe Ground Floor floor plan',
+         'room_url': supplier + 'victoria-beachcomber/room/deluxe-ground-floor', 'url': asset},
+        {'filename': 'wrong-resort.jpg', 'caption': 'Wrong room floor plan',
+         'room_url': supplier + 'mauricia-beachcomber/room/family-room', 'url': asset},
+        {'filename': 'missing.jpg', 'caption': 'Missing room floor plan',
+         'room_url': supplier + 'victoria-beachcomber/room/family-room', 'url': asset},
+    ]}), encoding='utf-8')
+
+    html = app.test_client().get('/resorts/victoria-beachcomber').text
+    panel = html.split('aria-labelledby="floor-plans-heading"', 1)[1].split('</ul>', 1)[0]
+    assert panel.count('data-floor-plan ') == 1
+    assert 'Open floor plan for Deluxe Ground Floor' in panel
+    assert '/static/uploads/beachcomber-victoria-floor-plans/deluxe-ground-floor.jpg' in panel
+    assert 'class="floor-plan-viewer"' in html
+    assert 'wrong-resort.jpg' not in html and 'missing.jpg' not in html
+
+
 def test_live_room_details_are_accessible_and_missing_plans_are_explicit(app):
     html = app.test_client().get('/resorts/mauricia-beachcomber').text
     assert 'aria-haspopup="dialog"' in html
