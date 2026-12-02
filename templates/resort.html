@@ -14,7 +14,7 @@
 <link rel="canonical" href="{{ canonical_url(url_for('public.resort_detail', slug=resort.slug)) }}">
 {% if public_metadata() %}
 <script type="application/ld+json">{{ breadcrumb_schema([('Home', url_for('public.home')), ('Mauritius resorts', url_for('public.resorts')), (resort.name, request.script_root ~ request.path)])|tojson }}</script>
-{% if research %}{% set hotel = {'@context':'https://schema.org','@type':'Resort','name':resort.name,'description':research.intro,'url':canonical_url(request.script_root ~ request.path),'address':{'@type':'PostalAddress','addressLocality':resort.location,'addressCountry':'MU'}} %}
+{% if research %}{% set hotel = {'@context':'https://schema.org','@type':'Hotel','additionalType':'https://schema.org/Resort','name':research.title,'description':research.intro,'url':canonical_url(request.script_root ~ request.path),'address':{'@type':'PostalAddress','addressLocality':research.area,'addressCountry':'MU'}} %}
 <script type="application/ld+json">{{ hotel|tojson }}</script>{% endif %}
 {% endif %}
 {% endblock %}
