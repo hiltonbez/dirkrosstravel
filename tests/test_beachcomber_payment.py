@@ -72,6 +72,15 @@ def test_payment_rejects_success_for_a_different_amount():
         payment.status()
 
 
+def test_payment_status_accepts_supplier_omitting_trailing_zeros():
+    from website.beachcomber_payment import verified_status
+
+    client = Mock()
+    client.post.return_value = {'bookingNumber': 'F123', 'amount': '9230',
+                                'currency': 'ZAR', 'status': 'Successful'}
+    assert verified_status(client, 'F123', '9230.00') == 'Successful'
+
+
 def test_timed_out_checkout_checks_supplier_before_any_retry():
     client = Mock()
     client.post.side_effect = [SupplierError('Timeout.', 'read_timeout'),

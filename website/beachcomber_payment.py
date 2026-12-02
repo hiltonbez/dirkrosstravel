@@ -16,6 +16,11 @@ def payable_amount(value):
     return isinstance(value, str) and re.fullmatch(r'[0-9]{1,7}\.[0-9]{2}', value) is not None and Decimal(value) > 0
 
 
+def matches_amount(received, expected):
+    return (isinstance(received, str) and re.fullmatch(r'[0-9]{1,7}(?:\.[0-9]{1,2})?', received) is not None
+            and payable_amount(expected) and Decimal(received) == Decimal(expected))
+
+
 def valid_checkout_url(value, host='secure.peachpayments.com', checkout_id=None):
     if not isinstance(value, str) or any(character.isspace() for character in value):
         return False
@@ -59,7 +64,7 @@ class HostedPayment:
 
     def _matches(self, result):
         return (isinstance(result, dict) and result.get('bookingNumber') == self.reference
-                and result.get('currency') == 'ZAR' and result.get('amount') == self.amount)
+                and result.get('currency') == 'ZAR' and matches_amount(result.get('amount'), self.amount))
 
     def start(self, payer, booking_surname, return_url):
         if self._requested:
@@ -91,6 +96,6 @@ class HostedPayment:
 def verified_status(client, reference, amount, flow_token=None):
     result = client.post('/getPaymentStatus', {'bookingNumber': reference}, flow_token=flow_token)
     if (not isinstance(result, dict) or result.get('bookingNumber') != reference or result.get('currency') != 'ZAR'
-            or result.get('amount') != amount or result.get('status') not in PAYMENT_STATUSES):
+            or not matches_amount(result.get('amount'), amount) or result.get('status') not in PAYMENT_STATUSES):
         raise SupplierError('Beachcomber returned an unexpected payment status.', 'invalid_payment_status')
     return result['status']
