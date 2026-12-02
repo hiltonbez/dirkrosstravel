@@ -8,7 +8,13 @@
   object-position: center 55%;
 }
 
-.home-layout { --home-gap: 64px; background: #fff; padding-bottom: 32px; }
+.home-layout {
+  --home-gap: 64px;
+  --muted: #505b62;
+  --sea: #075e67;
+  background: #fff;
+  padding-bottom: 32px;
+}
 .home-trip-search {
   background: #faf8f4;
   color: #11283b;
