@@ -107,3 +107,40 @@
 .resort-room-band .rooms-preview-note{margin-bottom:28px}
 @media(max-width:700px){.resort-resource .rooms-preview-track h3{font-size:15px;overflow-wrap:anywhere}.resort-resource .rooms-preview-track p{font-size:12px;overflow-wrap:anywhere}}
 @media(max-width:700px){.rooms-preview{padding:26px 22px}.rooms-preview-top{align-items:flex-start;flex-direction:column;gap:8px}.rooms-preview-heading{align-items:flex-start;flex-wrap:wrap;gap:18px}.rooms-preview-heading h1{font-size:25px}.rooms-preview-track{gap:12px}.rooms-preview-track figure{flex-basis:calc((100% - 12px)/2)}.rooms-preview-track h2{font-size:15px;overflow-wrap:anywhere}.rooms-preview-track p{font-size:12px;overflow-wrap:anywhere}.rooms-preview-bottom{align-items:flex-start;flex-direction:column}.rooms-preview-plans>div{grid-template-columns:1fr}}
+.supplier-rooms { margin-block: 24px; }
+.supplier-room-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  align-items: start;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+.supplier-room {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dde5e5;
+  border-radius: 10px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.supplier-room h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.supplier-room .supplier-room-area { margin: 0 0 12px; color: #4c626b; }
+.supplier-room-area span { font-size: .85em; }
+.supplier-room-occupancy { margin: 0; font-size: .95rem; }
+.supplier-room-occupancy div + div { margin-top: 8px; }
+.supplier-room-occupancy dt { font-weight: 650; }
+.supplier-room-occupancy dd { margin: 0; }
+.supplier-room-flag {
+  padding: 10px 12px;
+  margin: 12px 0 0;
+  border-left: 3px solid #99611a;
+  background: #fff5e2;
+  color: #5b380b;
+  font-size: .9rem;
+}
+.supplier-room-flag p { margin: 4px 0 0; color: inherit; }
+.supplier-room .supplier-room-amenities { margin-top: 14px; }
+.supplier-rooms .supplier-room-amenities summary { font-size: .95rem; margin-bottom: 0; }
+.supplier-room-amenities ul { padding-left: 20px; }
+.room-detail-facts .supplier-room-occupancy div { padding: 0; background: transparent; }

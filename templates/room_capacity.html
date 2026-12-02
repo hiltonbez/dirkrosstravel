@@ -1,0 +1,21 @@
+{% macro room_capacity(room) %}
+  {% if room.adults or room.family %}
+  <dl class="supplier-room-occupancy">
+    {% if room.adults %}
+    <div><dt>Adults only</dt><dd>Up to {{ room.adults }} adults</dd></div>
+    {% endif %}
+    {% if room.family %}
+    <div><dt>With children</dt><dd>{{ room.family }}</dd></div>
+    {% elif room.adults %}
+    <div><dt>With children</dt><dd>Child places are not listed in the capacity guide</dd></div>
+    {% endif %}
+  </dl>
+  {% endif %}
+  {% if room.capacity_note or room.age_note %}
+  <aside class="supplier-room-flag" aria-label="Capacity to confirm">
+    <strong>Capacity to confirm</strong>
+    {% if room.capacity_note %}<p>{{ room.capacity_note }}</p>{% endif %}
+    {% if room.age_note %}<p>{{ room.age_note }}</p>{% endif %}
+  </aside>
+  {% endif %}
+{% endmacro %}

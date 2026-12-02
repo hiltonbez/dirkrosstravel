@@ -1,5 +1,6 @@
 import json
 import re
+from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -239,7 +240,19 @@ def featured_photo(resort, research):
     return next((row for row in photos if row['name'] == preferred), photos[0] if photos else None)
 
 
-def room_details(resort, research, media, floor_plans=()):
+@lru_cache(maxsize=1)
+def _supplier_room_catalogue():
+    # Beachcomber catalogue sizes and amenities, with occupancy checked against
+    # the October 2026 room capacities factsheet, pages 4–5.
+    path = Path(__file__).resolve().parents[1] / 'static/resorts/supplier-room-facts.json'
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+def supplier_rooms_for(code):
+    return _supplier_room_catalogue().get(code, ())
+
+
+def room_details(resort, research, media, floor_plans=(), supplier_rooms=()):
     rooms = mauricia_rooms() if resort.code == 'MAU' else research.get('rooms', []) if research else []
     library, _ = admin_gallery(resort)
     def label(photo):
@@ -251,6 +264,8 @@ def room_details(resort, research, media, floor_plans=()):
     official_by_name = {plan['room'].casefold(): plan for plan in floor_plans}
     official_by_slug = {plan['slug']: plan for plan in floor_plans}
     aliases = ROOM_PLAN_ALIASES.get(resort.code, {})
+    supplier_by_name = {room['name'].casefold(): room for room in supplier_rooms}
+    supplier_by_slug = {room['room_url'].rsplit('/', 1)[-1]: room for room in supplier_rooms}
     details = []
     for index, photo in enumerate(photos):
         facts = match(photo)
@@ -262,6 +277,8 @@ def room_details(resort, research, media, floor_plans=()):
                          and (root / item['src'].lstrip('/')).is_file()]
         plan = official_by_name.get(label(photo)) or official_by_slug.get(aliases.get(label(photo)))
         plans = [plan] if plan else [item for item in media if item['category'] == 'plan' and label(item) == label(photo)]
+        if supplier_rooms:
+            facts = supplier_by_name.get(label(photo)) or supplier_by_slug.get(aliases.get(label(photo)))
         details.append(dict(id=index, name=photo.get('room') or photo['name'], facts=facts,
                             photos=matching, plans=plans))
     return details

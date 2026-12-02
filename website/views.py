@@ -287,7 +287,7 @@ def resort_detail(slug):
         abort(404)
     from .resort_research import research_for, resort_faqs, similar_resorts, source_date
     from .resort_research_data import DIRKS_TAKES
-    from .resort_media import media_for, official_room_plans, room_details, seasonal_photos
+    from .resort_media import media_for, official_room_plans, room_details, seasonal_photos, supplier_rooms_for
     from .seasonal_offers import travel_dates
     items = db.session.execute(resorts_query()).scalars().all()
     research = research_for(resort)
@@ -295,6 +295,12 @@ def resort_detail(slug):
                                   .order_by(Package.featured.desc(), Package.id)).scalars().all()
     media = media_for(resort, research)
     floor_plans = official_room_plans(resort, current_app.config['UPLOAD_FOLDER'])
+    supplier_rooms = supplier_rooms_for(resort.code)
+    if research and resort.code == 'SHA':
+        research['caution'] = research['caution'].replace(
+            'Rooftop Deluxe sharing requires children aged 12+.',
+            'Confirm Rooftop Room occupancy with Dirk before choosing it.',
+        )
     offers = travel_dates(resort)
     price_cache = current_app.extensions['seasonal_offers']
     for offer in offers:
@@ -303,7 +309,8 @@ def resort_detail(slug):
                            dirks_take=DIRKS_TAKES.get(resort.code),
                            packages=packages, alternatives=similar_resorts(resort, items, research),
                            faqs=resort_faqs(research) if research else [], checked=source_date(research) if research else '',
-                           media=media, floor_plans=floor_plans, room_details=room_details(resort, research, media, floor_plans),
+                           media=media, floor_plans=floor_plans, supplier_rooms=supplier_rooms,
+                           room_details=room_details(resort, research, media, floor_plans, supplier_rooms),
                            seasonal_offers=offers,
                            seasonal_photos=seasonal_photos(resort, media, len(offers)))
 

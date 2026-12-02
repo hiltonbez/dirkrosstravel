@@ -84,7 +84,7 @@ def source_date(data):
 
 
 def resort_faqs(data):
-    return [(f"Which rooms are available at {data['title']}?", 'Compare the categories in the room table. Capacity depends on child ages, bedding and the exact booked category.'),
+    return [(f"Which rooms are available at {data['title']}?", 'Compare the categories in the room section. Capacity depends on child ages, bedding and the exact booked category.'),
             (f"Is {data['title']} suitable for children?", data['families']),
             ('Which meal plans are available?', data['meals']),
             ('What is the beach and pool setting?', data['beach'] + ' ' + data['pools']),

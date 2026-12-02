@@ -1,6 +1,27 @@
 {% from 'resort_media.html' import room_slide %}
-{% if research or floor_plans %}
+{% from 'room_capacity.html' import room_capacity %}
+{% if research or floor_plans or supplier_rooms %}
 <section id="rooms" class="section"><div class="resort-room-band"><p class="eyebrow">COMPARE THE LAYOUT, NOT JUST THE NAME</p><div class="rooms-preview-heading"><h2 class="resort-icon-heading"><i data-lucide="bed-double" aria-hidden="true"></i>Rooms &amp; accommodation</h2>{% if room_photos %}<div class="rooms-preview-controls"><button type="button" data-room-prev aria-label="Previous room photographs" title="Previous room photographs"><i data-lucide="chevron-left"></i></button><button type="button" data-room-next aria-label="Next room photographs" title="Next room photographs"><i data-lucide="chevron-right"></i></button></div>{% endif %}</div>
+  {% if supplier_rooms %}
+  <details class="resort-details supplier-rooms">
+    <summary>Compare room sizes, occupancy &amp; layouts</summary>
+    <p>Sizes and amenities come from the Beachcomber room catalogue. Occupancy uses the October 2026 Beachcomber capacity guide. Ask Dirk to confirm the exact room, traveller ages and bedding in your written quote.</p>
+    <ul class="supplier-room-list" role="list" aria-label="{{ resort.name }} room categories">
+      {% for room in supplier_rooms %}
+      <li class="supplier-room">
+        <h3>{{ room.name }}</h3>
+        <p class="supplier-room-area">{{ room.size }} m² <span>approx.</span></p>
+        <div class="supplier-room-capacity">{{ room_capacity(room) }}</div>
+        <details class="supplier-room-amenities">
+          <summary>Room amenities</summary>
+          <ul>{% for amenity in room.amenities %}<li>{{ amenity }}</li>{% endfor %}</ul>
+          <a href="{{ room.room_url }}" class="text-link" aria-label="Beachcomber room details for {{ room.name }}">Beachcomber room details</a>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
   {% if floor_plans %}
   <div class="room-floor-plans" aria-labelledby="floor-plans-heading">
     <h3 id="floor-plans-heading">Floor plans by room</h3>
@@ -15,7 +36,7 @@
   {% if room_photos %}<div class="rooms-preview-track" tabindex="0" role="region" aria-label="{{ resort.name }} room photographs carousel">
     {% for photo in room_photos %}{{ room_slide(photo, loop.index0, resort) }}{% endfor %}
   </div><div class="rooms-preview-bottom"><p data-room-position aria-live="polite"></p><a class="button" href="#quote">Check rooms for my dates <i data-lucide="arrow-right"></i></a></div><p class="rooms-preview-note">Photographs may show different room categories or earlier interiors. Confirm your room category and layout in your quote.</p>{% endif %}
-  {% if research %}<details class="resort-details"><summary>Compare room sizes, occupancy &amp; layouts</summary>
+  {% if research and not supplier_rooms %}<details class="resort-details"><summary>Compare room sizes, occupancy &amp; layouts</summary>
   <p>Occupancy limits below come from the official factsheet. Child ages, extra beds and interleading availability must match your written quote. Areas are approximate; unconfirmed sizes are marked.</p>
   <div class="table-scroll resort-room-scroll" tabindex="0" role="region" aria-label="Room category comparison"><table class="resort-room-table"><caption>{{ resort.name }} room categories</caption><thead><tr><th scope="col">Room category</th><th scope="col">Maximum occupancy</th><th scope="col">Approx. area</th><th scope="col">Location &amp; layout</th></tr></thead><tbody>
   {% for room in (room_details|map(attribute='facts')|select|list if resort.code == 'MAU' else research.rooms) %}<tr><th scope="row">{{ room.name }}</th><td>{{ room.capacity or 'Confirm with Dirk' }}</td><td>{{ room.size ~ ' sq m' if room.size else 'Confirm size' }}</td><td>{{ room.detail }}</td></tr>{% endfor %}

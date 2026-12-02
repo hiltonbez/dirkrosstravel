@@ -253,7 +253,16 @@ def test_every_resort_resource(app, code):
     blocks = [json.loads(value) for value in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)]
     assert any(value.get('@type') == 'Hotel' and value['name'] == RESEARCH[code]['title'] for value in blocks)
     assert all('aggregateRating' not in value for value in blocks)
-    assert ('Standard Room' if code == 'MAU' else RESEARCH[code]['rooms'][0]['name']) in html
+    room_count = {'RP': 9, 'DIN': 10, 'PAR': 14, 'TAB': 9, 'SHA': 12, 'VIC': 10, 'CAN': 9, 'MAU': 9}
+    flag_count = {'PAR': 1, 'TAB': 7, 'SHA': 1, 'VIC': 1}
+    rooms = html.split('<ul class="supplier-room-list"', 1)[1].split('</section>', 1)[0]
+    assert rooms.count('<li class="supplier-room">') == room_count[code]
+    assert rooms.count('<summary>Room amenities</summary>') == room_count[code]
+    assert rooms.count('<strong>Capacity to confirm</strong>') == flag_count.get(code, 0)
+    if code == 'VIC':
+        assert 'does not give a readable adult count' in rooms
+    if code == 'SHA':
+        assert 'Rooftop Deluxe sharing requires children aged 12+' not in html
     for href in re.findall(r'href="([^"]+)"', html):
         if href.startswith(('/guides/', '/packages/', '/compare?', '/resorts/')):
             assert client.get(href.replace('&amp;', '&')).status_code == 200
