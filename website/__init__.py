@@ -84,6 +84,12 @@ def create_app(config=None):
         app.add_template_global(helper)
     app.before_request(canonical_redirect)
 
+    @app.template_global()
+    def analytics_measurement_id():
+        if request.host.split(':', 1)[0].lower() == PUBLIC_HOST and public_metadata():
+            return 'G-EH495WBJR3'
+        return ''
+
     @login.user_loader
     def load_user(user_id):
         try:
@@ -142,7 +148,15 @@ def create_app(config=None):
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
-        response.headers['Content-Security-Policy'] = "default-src 'self'; img-src 'self' https: data:; script-src 'self'; style-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        script_sources = "'self'"
+        analytics_connections = ''
+        if response.status_code == 200 and response.mimetype == 'text/html' and analytics_measurement_id():
+            script_sources += ' https://www.googletagmanager.com'
+            analytics_connections = " connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com;"
+        response.headers['Content-Security-Policy'] = (
+            f"default-src 'self'; img-src 'self' https: data:; script-src {script_sources};{analytics_connections}"
+            " style-src 'self'; font-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        )
         if '/admin' in request.path or '/quote' in request.path or request.path.startswith(('/resort-finder', '/contact', '/compare')):
             response.headers['Cache-Control'] = 'no-store'
         if (request.endpoint == 'static' and response.status_code in (200, 206, 304)

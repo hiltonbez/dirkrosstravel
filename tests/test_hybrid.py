@@ -97,6 +97,20 @@ def test_public_seo_contract_and_redirects(hybrid):
     assert 'Disallow: /payment-result/' in robots.text and '/static/' not in robots.text
 
 
+def test_analytics_only_loads_on_public_production_pages(hybrid):
+    client = hybrid.test_client()
+    origin = 'https://mauritiusholidaypackages.co.za'
+    public = client.get('/packages?example=private-value', base_url=origin)
+    assert 'data-measurement-id="G-EH495WBJR3"' in public.text
+    assert f'data-page-location="{origin}/packages"' in public.text
+    assert 'https://www.googletagmanager.com' in public.headers['Content-Security-Policy']
+    for path in ('/quote-search', '/contact', '/admin/login', '/previews/home-grey', '/missing-page'):
+        response = client.get(path, base_url=origin)
+        assert 'analytics.js' not in response.text
+        assert 'googletagmanager.com' not in response.headers['Content-Security-Policy']
+    assert 'analytics.js' not in client.get('/packages').text
+
+
 def test_home_search_prefills_dates_and_party(hybrid):
     client = hybrid.test_client()
     assert 'id="trip-search"' in client.get('/').text

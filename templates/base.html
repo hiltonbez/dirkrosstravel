@@ -6,6 +6,10 @@
   <meta name="description" content="{% block description %}Explore Mauritius resorts and plan your holiday with Dirk Ross, Flight Centre Independent.{% endblock %}">
   {% if public_metadata() and error is undefined %}
   {% set public_url = canonical_url(request.script_root ~ request.path) %}
+  {% set measurement_id = analytics_measurement_id() %}
+  {% if measurement_id %}
+  <script defer src="{{ url_for('static', filename='analytics.js') }}" data-measurement-id="{{ measurement_id }}" data-page-location="{{ public_url }}"></script>
+  {% endif %}
   {% set share_path %}{% block social_image %}{{ url_for('static', filename='images/mauritius-hero-1200.webp') }}{% endblock %}{% endset %}
   {% set sharing_image = canonical_image(share_path|trim) %}
   <meta property="og:type" content="{% block social_type %}website{% endblock %}">
