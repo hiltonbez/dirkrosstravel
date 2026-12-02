@@ -354,24 +354,47 @@ def test_quote_results_show_comparable_rooms_and_flight_times(app, client):
     assert 'Continue to booking' not in page
 
 
-def test_quote_gallery_matches_the_exact_resort_and_room(app, client):
+@pytest.mark.parametrize('code, resort, name, slug, has_photos', [
+    ('SHA', 'shandrani', 'Deluxe Room (Ground Floor)', 'deluxe-ground-floor', True),
+    ('VIC', 'victoria', '2-Bedroom Superior Family Apartment', '2-bedroom-superior-family-apartment-0', False),
+])
+def test_quote_gallery_matches_the_exact_resort_and_room(app, client, tmp_path, code, resort, name, slug, has_photos):
+    import json
+
     app.config['SELF_SERVICE_BOOKING'] = False
+    folder_name = f'beachcomber-{resort}-floor-plans'
+    folder = tmp_path / 'uploads' / folder_name
+    folder.mkdir(parents=True)
+    filename = f'{slug}.jpg'
+    (folder / filename).write_bytes(b'floor plan fixture')
+    (folder / 'source-manifest.json').write_text(json.dumps({'items': [{
+        'filename': filename, 'caption': f'{name} floor plan',
+        'room_url': f'https://www.beachcomber-hotels.com/en/hotel/{resort}-beachcomber/room/{slug}',
+        'url': 'https://cdn.beachcomber-hotels.com/plan.jpg',
+    }]}), encoding='utf-8')
     supplier = app.extensions['beachcomber']
     supplier.quote = Mock(return_value={
-        'quoteRef': 'ROOM-PHOTOS', 'hotelName': 'Shandrani Beachcomber',
+        'quoteRef': 'ROOM-PHOTOS', 'hotelName': f'{resort.title()} Beachcomber',
         'roomOptions': [
-            {'accomProductName': 'Deluxe Room (Ground Floor)'},
-            {'accomProductName': 'Deluxe Room (First Floor, connecting)'},
+            {'accomProductName': name},
+            {'accomProductName': f'{name} Connecting'},
         ],
     })
-    search = {**valid_search(), 'hotelCode': 'SHA', 'csrf_token': csrf(client, '/quote-search')}
+    search = {**valid_search(), 'hotelCode': code, 'csrf_token': csrf(client, '/quote-search')}
     page = client.post('/quote', data=search, follow_redirects=True).text
+    plan_url = f'/static/uploads/{folder_name}/{filename}'
     assert 'data-room-detail="quote-room-photos-0"' in page
     assert 'data-room-detail="quote-room-photos-1"' not in page
-    assert 'data-src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-1.webp"' in page
-    assert 'data-src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-2.webp"' in page
-    assert 'src="/static/resorts/quote-room-photos/vic-deluxe-ground-floor-' not in page
-    assert '<img src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-' not in page
+    assert f'data-src="{plan_url}"' in page
+    assert f'href="{plan_url}" target="_blank" rel="noopener">Open full-size floor plan' in page
+    if has_photos:
+        assert 'View photos and floor plan' in page
+        assert 'data-src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-1.webp"' in page
+        assert 'data-src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-2.webp"' in page
+        assert 'src="/static/resorts/quote-room-photos/vic-deluxe-ground-floor-' not in page
+        assert '<img src="/static/resorts/quote-room-photos/sha-deluxe-ground-floor-' not in page
+    else:
+        assert 'View floor plan' in page and 'data-src="/static/resorts/quote-room-photos/' not in page
     assert 'Continue to booking' not in page
 
 

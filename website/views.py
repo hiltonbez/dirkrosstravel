@@ -294,7 +294,7 @@ def resort_detail(slug):
     packages = db.session.execute(db.select(Package).where(Package.resort_id == resort.id, Package.published.is_(True))
                                   .order_by(Package.featured.desc(), Package.id)).scalars().all()
     media = media_for(resort, research)
-    floor_plans = official_room_plans(resort, current_app.config['UPLOAD_FOLDER'])
+    floor_plans = official_room_plans(resort.code, current_app.config['UPLOAD_FOLDER'])
     supplier_rooms = supplier_rooms_for(resort.code)
     if research and resort.code == 'SHA':
         research['caution'] = research['caution'].replace(
@@ -489,7 +489,7 @@ def quote_expired(item):
 
 @public.get('/quotes/<quote_id>')
 def quote_result(quote_id):
-    from .resort_media import quote_room_photos
+    from .resort_media import quote_room_galleries
 
     quote = owned_quote(quote_id)
     checked = quote.created if quote.created.tzinfo else quote.created.replace(tzinfo=timezone.utc)
@@ -502,7 +502,8 @@ def quote_result(quote_id):
     return render_template('quote.html', quote=quote, result=quote.result, checked=checked,
                            analytics_event=analytics_event,
                            room_totals=room_price_totals(rooms),
-                           room_photos=quote_room_photos(quote.request.get('hotelCode'), rooms),
+                           room_galleries=quote_room_galleries(quote.request.get('hotelCode'), rooms,
+                                                              current_app.config['UPLOAD_FOLDER']),
                            featured_option=available_quote_option(quote.result))
 
 

@@ -37,12 +37,12 @@ ROOM_PLAN_ALIASES = {
 }
 
 
-def official_room_plans(resort, upload_root):
-    gallery = ADMIN_GALLERIES.get(resort.code)
+def official_room_plans(code, upload_root):
+    gallery = ADMIN_GALLERIES.get(code)
     if not gallery:
         return []
     resort_slug = gallery[0]
-    supplier_slug = resort_slug + '-luxury' if resort.code == 'RP' else resort_slug
+    supplier_slug = resort_slug + '-luxury' if code == 'RP' else resort_slug
     folder_name = 'beachcomber-' + resort_slug.removesuffix('-beachcomber') + '-floor-plans'
     folder = Path(upload_root) / folder_name
     if folder.is_symlink():
@@ -267,11 +267,12 @@ def _quote_photo_catalogue():
     return json.loads(path.read_text(encoding='utf-8'))
 
 
-def quote_room_photos(code, rooms):
-    """Index photo galleries by the quoted room's position, using exact categories."""
+def quote_room_galleries(code, rooms, upload_root):
+    """Index verified photos and plans by the position of the exact quoted category."""
     if not rooms or not isinstance(code, str):
         return {}
     galleries = _quote_photo_catalogue().get(code, {})
+    plans = {plan['slug']: plan for plan in official_room_plans(code, upload_root)}
 
     def room_key(name):
         name = re.sub(r'^two[ -]+bedroom\b', '2-bedroom', name.strip(), flags=re.IGNORECASE)
@@ -284,8 +285,13 @@ def quote_room_photos(code, rooms):
     result = {}
     for index, room in enumerate(rooms):
         name = room.get('accomProductName')
-        if isinstance(name, str) and (photos := galleries.get(slugs.get(room_key(name)))):
-            result[index] = [photo['src'] for photo in photos]
+        if not isinstance(name, str):
+            continue
+        slug = slugs.get(room_key(name))
+        photos = galleries.get(slug, ())
+        plan = plans.get(slug)
+        if photos or plan:
+            result[index] = {'photos': [photo['src'] for photo in photos], 'plan': plan}
     return result
 
 
