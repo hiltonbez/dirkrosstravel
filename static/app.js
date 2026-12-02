@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateAges();
     const flightOptions = form.querySelectorAll('[name="includeAir"]');
     const updateFlights = () => {
-      const included = form.querySelector('[name="includeAir"]:checked')?.value === 'on';
+      const included = form.elements.namedItem('includeAir')?.value === 'on';
       form.querySelectorAll('[data-flights-only]').forEach(element => { element.hidden = !included; });
     };
     flightOptions.forEach(option => option.addEventListener('change', updateFlights));

@@ -144,11 +144,11 @@ def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     assert 'Check all-inclusive meal plans for your dates' in inclusive
     assert client.get('/guides/package-prices').status_code == 200
     assert '<option value="VIC" selected>' in client.get('/quote-search?resort=VIC').text
-    assert 'name="includeAir" value="on" checked' in client.get('/quote-search?resort=VIC').text
+    assert '<option value="on" selected>Flights + resort</option>' in client.get('/quote-search?resort=VIC').text
     land_only = client.get('/quote-search?flights=no&resort=VIC').text
     assert '<option value="VIC" selected>' in land_only
-    assert 'name="includeAir" value="off" checked' in land_only
-    assert 'name="includeAir" value="on" checked' not in land_only
+    assert '<option value="off" selected>Resort only</option>' in land_only
+    assert '<option value="on" selected>' not in land_only
     assert 'data-flights-only>Departure city' in land_only
     assert 'value="UNKNOWN"' not in client.get('/quote-search?resort=UNKNOWN').text
 

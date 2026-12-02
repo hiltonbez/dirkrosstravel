@@ -2,12 +2,20 @@
 {% set include_flights = values.get('includeAir', 'on' if not values else '') in ('on', 'true', true) %}
 <form method="post" action="{{ url_for('public.search_quote') }}" class="quote-form" id="holiday-search" data-quote-form>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not concierge_search %}
   <fieldset class="quote-trip-type">
     <legend>Package type</legend>
     <label><input type="radio" name="includeAir" value="on"{% if include_flights %} checked{% endif %}> Flights + resort</label>
     <label><input type="radio" name="includeAir" value="off"{% if not include_flights %} checked{% endif %}> Resort only</label>
   </fieldset>
+  {% endif %}
   <div class="quote-main">
+    {% if concierge_search %}
+    <label class="quote-package-type">Package type<select name="includeAir">
+      <option value="on"{% if include_flights %} selected{% endif %}>Flights + resort</option>
+      <option value="off"{% if not include_flights %} selected{% endif %}>Resort only</option>
+    </select></label>
+    {% endif %}
     <label>Resort<select name="hotelCode" required>{% for option in resorts %}<option value="{{ option.code }}" {% if values.get('hotelCode', resort.code if resort is defined else '') == option.code %}selected{% endif %}>{{ option.name }}</option>{% endfor %}</select></label>
     <label data-flights-only>Departure city<select name="departureCity">{% for city in cities %}<option value="{{ city }}" {% if values.get('departureCity') == city %}selected{% endif %}>{{ city.title() }}</option>{% endfor %}</select></label>
     <fieldset class="quote-dates">
@@ -22,9 +30,9 @@
   <fieldset class="quote-party">
   <legend>Travellers</legend>
   <div class="quote-travellers">
-    <label>Adults<input type="number" name="nbrAdults" min="1" max="6" value="{{ values.get('nbrAdults', '2') }}" required></label>
-    <label>Children <small>2–17 years</small><input type="number" name="nbrChildren" min="0" max="4" value="{{ values.get('nbrChildren', '0') }}" required data-children-count></label>
-    <label>Infants <small>Under 2 years</small><input type="number" name="nbrInfants" min="0" max="2" value="{{ values.get('nbrInfants', '0') }}" required data-infants-count></label>
+    <label><span>Adults</span><input type="number" name="nbrAdults" min="1" max="6" value="{{ values.get('nbrAdults', '2') }}" required></label>
+    <label><span>Children</span><small>2–17 years</small><input type="number" name="nbrChildren" min="0" max="4" value="{{ values.get('nbrChildren', '0') }}" required data-children-count></label>
+    <label><span>Infants</span><small>Under 2 years</small><input type="number" name="nbrInfants" min="0" max="2" value="{{ values.get('nbrInfants', '0') }}" required data-infants-count></label>
   </div>
   <div class="age-fields" data-age-fields>
     {% for index in range(1,5) %}<label data-child-age="{{ index }}">Child {{ index }} age<input name="childAge{{ index }}" type="number" min="2" max="17" value="{{ values.get('childAge' ~ index, '') }}"></label>{% endfor %}
@@ -40,6 +48,7 @@
     <div class="offer-checks">{% for key, label in [('honeymoonRates','Honeymoon'),('weddingRates','Wedding'),('repeaterRates','Repeat guest')] %}<label class="check-label"><input name="{{ key }}" type="checkbox" {% if values.get(key) %}checked{% endif %}> {{ label }}</label>{% endfor %}</div>
     <label class="quote-wedding-date">Wedding date, if relevant<input type="date" name="weddingDate" value="{{ values.get('weddingDate', '') }}"></label>
   </details>
-  <button class="button quote-submit" type="submit"><i data-lucide="search" aria-hidden="true"></i> Check prices</button>
+  {% if concierge_search %}<button class="button quote-submit" type="submit">Check live prices <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+  {% else %}<button class="button quote-submit" type="submit"><i data-lucide="search" aria-hidden="true"></i> Check prices</button>{% endif %}
   <p class="quote-progress" role="status" hidden>Checking availability and prices with Beachcomber…</p>
 </form>

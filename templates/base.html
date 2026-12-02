@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css', v='2') }}">
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
-  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='app.js', v='2') }}"></script>
   {% if analytics_actions_enabled() and error is undefined %}
   <script defer src="{{ url_for('static', filename='analytics-actions.js') }}" data-whatsapp-event-url="{{ analytics_event_url('whatsapp_click') }}"></script>
   {% endif %}
