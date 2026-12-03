@@ -36,7 +36,7 @@
   {% if analytics_actions_enabled() and error is undefined %}
   <script defer src="{{ url_for('static', filename='analytics-actions.js') }}" data-whatsapp-event-url="{{ analytics_event_url('whatsapp_click') }}"></script>
   {% endif %}
-  {% if request.endpoint in ('public.resort_finder', 'public.compare') %}<script defer src="{{ url_for('static', filename='planning.js') }}"></script>{% endif %}
+  {% if request.endpoint in ('public.resort_finder', 'public.compare') %}<script defer src="{{ url_for('static', filename='planning.js', v='2') }}"></script>{% endif %}
 </head>
 <body>
 {% if analytics_event %}<iframe src="{{ analytics_event_url(analytics_event) }}" title="Website event" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>{% endif %}

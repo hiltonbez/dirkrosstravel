@@ -1,0 +1,65 @@
+.specialist-finder-page {
+  --finder-navy: #073b4c;
+  --finder-teal: #006768;
+  --finder-sand: #f5f1e8;
+  --finder-red: #d40911;
+}
+
+.specialist-finder-intro {
+  background: var(--finder-sand);
+  border-bottom: 1px solid var(--line);
+}
+.specialist-finder-intro h1 { color: var(--finder-navy); text-wrap: balance; }
+.specialist-finder-intro p:not(.eyebrow) { max-width: 60ch; margin-bottom: 0; }
+.specialist-finder-intro .result-summary { margin-top: 16px; }
+.specialist-finder-intro .planning-actions { margin: 12px 0 0; }
+.specialist-finder-intro .result-summary span {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 5px 12px;
+}
+
+.specialist-finder-page .finder-layout { padding-block: clamp(20px, 4vw, 54px); gap: clamp(20px, 4vw, 46px); }
+main .specialist-finder-page .finder-form { background: #fff; }
+.specialist-finder-page .finder-form fieldset { padding-bottom: 0; }
+.specialist-finder-page .finder-form legend { color: var(--finder-navy); }
+.specialist-finder-page .finder-progress { margin-bottom: 24px; }
+.specialist-finder-page .finder-progress li { flex: 1; text-align: center; color: var(--finder-navy); font-size: .8125rem; }
+.specialist-finder-page .finder-progress li[aria-current] > span { background: var(--finder-teal); border-color: var(--finder-teal); }
+.specialist-finder-page .finder-progress li > span { width: 34px; height: 34px; }
+
+.specialist-finder-page .traveller-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr)); margin-block: 14px 20px; }
+.specialist-finder-page .traveller-options span { min-height: 74px; padding: 8px 6px; border-radius: 8px; }
+.specialist-finder-page .traveller-options input:checked + span { padding: 7px 5px; }
+.specialist-finder-page .priority-options { gap: 8px; }
+.specialist-finder-page .priority-options label { min-width: 0; border-radius: 8px; padding: 9px; overflow-wrap: anywhere; }
+.specialist-finder-page .priority-options label:has(:checked) { border-color: var(--finder-teal); background: #edf5f3; color: var(--finder-navy); }
+.specialist-finder-page :is(.party-fields, .specialist-finder-trip) { align-items: end; }
+.specialist-finder-trip input[type="date"] { min-width: 0; }
+.specialist-finder-page .specialist-finder-trip + .check-label { min-height: 48px; }
+.specialist-finder-budget { border-top: 1px solid var(--line); }
+.specialist-finder-budget summary { min-height: 46px; align-content: center; color: var(--finder-teal); }
+.specialist-finder-page .finder-controls { justify-content: flex-end; }
+.specialist-finder-page .finder-controls [data-prev] { margin-right: auto; }
+
+.specialist-finder-page .button:not(.secondary) { background: var(--finder-red); border-color: var(--finder-red); }
+.specialist-finder-page .button:not(.secondary):hover { background: #ab1017; border-color: #ab1017; }
+.specialist-finder-page .text-link { color: var(--finder-teal); min-height: 44px; }
+.specialist-finder-page .finder-aside img { border-radius: var(--concierge-radius); }
+.specialist-finder-results .package-card,
+.specialist-finder-results .card-body { display: flex; flex-direction: column; }
+.specialist-finder-results .card-body { flex: 1; }
+.specialist-finder-results .card-body .planning-actions { margin: auto 0 0; gap: 8px 14px; }
+.specialist-finder-results .match-reasons { margin: 0 0 12px; }
+.specialist-finder-results .match-reasons li { padding: 4px 8px; border-radius: 6px; background: #edf5f3; color: var(--finder-teal); }
+.specialist-finder-results .empty-state { grid-column: 1 / -1; }
+
+@media (max-width: 600px) {
+  .specialist-finder-page :is(.priority-options, .traveller-options) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .specialist-finder-page .party-fields { gap: 8px; }
+  .specialist-finder-page .party-fields input { padding-inline: 8px; }
+  .specialist-finder-page .finder-controls button { flex: 1; }
+  .specialist-finder-page .finder-submit { width: 100%; }
+  .specialist-finder-results .package-grid { grid-template-columns: minmax(0, 1fr); }
+}

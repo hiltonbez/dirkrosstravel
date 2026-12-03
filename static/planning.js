@@ -26,7 +26,13 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const valid = (i) => {
       const input = [...steps[i].querySelectorAll('input,select')].find(el => !el.checkValidity());
-      if (input) { show(i); input.reportValidity(); return false; }
+      if (input) {
+        show(i);
+        const disclosure = input.closest('details');
+        if (disclosure) disclosure.open = true;
+        input.reportValidity();
+        return false;
+      }
       let message = '';
       if (i === 0) {
         const traveller = form.querySelector('[name=traveller]:checked').value;
