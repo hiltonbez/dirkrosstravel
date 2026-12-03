@@ -114,10 +114,10 @@ def test_analytics_only_loads_on_public_production_pages(hybrid):
 def test_home_search_prefills_dates_and_party(hybrid):
     client = hybrid.test_client()
     homepage = client.get('/').text
-    hero = homepage.split('<div class="hero-advisor">', 1)[1].split('</section>', 1)[0]
+    hero = homepage.split('specialist-hero"', 1)[1].split('</section>', 1)[0]
     trip_search = homepage.split('id="trip-search"', 1)[1].split('</section>', 1)[0]
-    assert 'Flight Centre Independent' in hero and 'of travel experience' in hero
-    assert 'href="tel:+27824475370"' in hero
+    assert 'Mauritius, <em>made yours.</em>' in hero
+    assert 'href="tel:+27824475370"' in homepage.split('aria-labelledby="meet-dirk-heading"', 1)[1].split('</section>', 1)[0]
     assert 'home-search-trust' not in trip_search
     assert 'action="/quote-search"' in trip_search
     start = date.today() + timedelta(days=30)
@@ -131,6 +131,14 @@ def test_home_search_prefills_dates_and_party(hybrid):
     assert 'name="nbrAdults" min="1" max="6" value="3"' in response.text
     assert 'name="nbrChildren" min="0" max="4" value="2"' in response.text
     assert 'name="nbrInfants" min="0" max="2" value="0"' in response.text
+    duration_quote = client.get('/quote-search', query_string={'dateDeparture': start.isoformat(), 'nights': 7})
+    assert f'value="{end.isoformat()}"' in duration_quote.text
+    custom_end = (start + timedelta(days=9)).isoformat()
+    custom_quote = client.get('/quote-search', query_string={
+        'dateDeparture': start.isoformat(), 'nights': 7, 'dateReturn': custom_end, 'flights': 'no',
+    })
+    assert f'value="{custom_end}"' in custom_quote.text
+    assert '<option value="off" selected>' in custom_quote.text
 
 
 def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):

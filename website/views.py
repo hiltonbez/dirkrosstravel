@@ -63,6 +63,11 @@ def quote_search():
             values[field] = date.fromisoformat(request.args.get(field, '')).isoformat()
         except ValueError:
             pass
+    nights = request.args.get('nights', type=int)
+    if nights in (5, 7) and values.get('dateDeparture') and not values.get('dateReturn'):
+        start = date.fromisoformat(values['dateDeparture'])
+        if start <= date.max - timedelta(days=nights):
+            values['dateReturn'] = (start + timedelta(days=nights)).isoformat()
     for field, minimum, maximum in (('nbrAdults', 1, 6), ('nbrChildren', 0, 4), ('nbrInfants', 0, 2)):
         count = request.args.get(field, type=int)
         if count is not None and minimum <= count <= maximum:
