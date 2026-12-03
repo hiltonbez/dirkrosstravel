@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Playfair Display';
+  src: url('fonts/playfair-display.woff2') format('woff2');
+  font-weight: 500 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('fonts/plus-jakarta-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --concierge-ink: #172e28;
   --concierge-muted: #4d6158;
@@ -10,7 +26,15 @@
   --concierge-gold: #776235;
   --concierge-error: #a31328;
   --concierge-radius: 14px;
-  --concierge-serif: Georgia, 'Times New Roman', serif;
+  --concierge-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --concierge-sans: 'Plus Jakarta Sans', system-ui, 'Segoe UI', Arial, sans-serif;
+  --concierge-body-size: 1.0625rem;
+  --concierge-hero-size: clamp(4rem, 5vw, 4.5rem);
+  --concierge-heading-size: clamp(2rem, 3.6vw, 2.375rem);
+  --concierge-section-size: clamp(2.25rem, 2.8vw, 2.5rem);
+  --concierge-card-size: clamp(1.25rem, 1.16rem + .25vw, 1.375rem);
+  --concierge-price-size: clamp(1.75rem, 1.56rem + .65vw, 2rem);
+  font-family: var(--concierge-sans);
   --ink: var(--concierge-ink);
   --muted: var(--concierge-muted);
   --sea: var(--concierge-green);
@@ -25,22 +49,44 @@ body, .home-layout, .resort-soft-band, .resort-package-band {
   background: var(--concierge-paper);
 }
 
+body { font-size: var(--concierge-body-size); line-height: 1.6; }
+
 main :is(h1, h2, h3) {
   font-family: var(--concierge-serif);
-  font-weight: 400;
+  font-weight: 500;
   text-transform: none;
   letter-spacing: -.018em;
   overflow-wrap: anywhere;
 }
 
 main h1 { line-height: 1.08; letter-spacing: -.035em; }
-main :is(.page-heading, .contact-layout) h1 { font-size: clamp(36px, 5vw, 60px); }
-main .eyebrow { letter-spacing: .09em; }
+main :is(.page-heading, .contact-layout) h1 { font-size: var(--concierge-heading-size); }
+main :is(.section-heading, .home-trip-search, .article-body, .resort-section-head) h2 {
+  font-size: var(--concierge-section-size);
+}
+main .package-card .card-body :is(h2, h3) {
+  font-family: var(--concierge-sans);
+  font-size: var(--concierge-card-size);
+  font-weight: 600;
+}
+main :is(.price, .quote-summary-price, .seasonal-price, .quote-room-list-price) {
+  font-family: var(--concierge-sans);
+  font-variant-numeric: tabular-nums;
+}
+main :is(.card-body .price, .seasonal-price) {
+  font-size: var(--concierge-price-size);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+main .featured-deal-card .price small { margin-top: 6px; }
+main :is(.eyebrow, .hero-eyebrow) { letter-spacing: .045em; }
 :focus-visible { outline: 2px solid var(--concierge-green); outline-offset: 3px; }
 
 .site-header { border-bottom-color: var(--concierge-line); }
 .main-nav > a:not(.button):hover { text-decoration: underline; text-underline-offset: 5px; }
 .button { border-radius: 6px; }
+:is(a, button, input).button { font-size: 1rem; font-weight: 600; }
 .button.secondary {
   color: var(--concierge-green);
   background: var(--concierge-paper);
@@ -119,17 +165,18 @@ main :is(.form-error, .field-error, .finder-error) { color: var(--concierge-erro
 }
 .lagoon-hero .hero-eyebrow, .lagoon-hero .eyebrow { color: var(--concierge-green); }
 .home-layout .lagoon-hero h1, .resort-resource .lagoon-hero h1 {
-  font-size: clamp(36px, 5vw, 64px);
+  font-size: var(--concierge-hero-size);
+  text-wrap: balance;
   margin: 0 0 14px;
   line-height: 1.05;
   letter-spacing: -.035em;
 }
-.resort-resource .lagoon-hero h1 { font-size: clamp(34px, 4.3vw, 55px); }
+.resort-resource .lagoon-hero h1 { font-size: var(--concierge-heading-size); }
 .home-layout .lagoon-hero .hero-copy > p:not(.hero-eyebrow),
 .resort-resource .lagoon-hero .resort-positioning {
   color: var(--muted);
-  font-size: clamp(16px, 1.5vw, 19px);
-  line-height: 1.55;
+  font-size: var(--concierge-body-size);
+  line-height: 1.6;
 }
 .lagoon-hero .hero-actions { max-width: none; }
 .lagoon-hero .button.hero-secondary {
@@ -162,7 +209,7 @@ main :is(.home-trip-search, .packages-intro, .resort-media-band, .resort-room-ba
   padding: clamp(18px, 3vw, 32px);
 }
 .home-trip-search { width: calc(100% - 64px); max-width: 1136px; }
-.finder-form legend { font: 400 clamp(23px, 3vw, 30px) / 1.2 var(--concierge-serif); }
+.finder-form legend { font: 600 clamp(23px, 3vw, 30px) / 1.2 var(--concierge-sans); }
 .finder-form :is(.traveller-options, .priority-options) input:checked + span {
   background: var(--concierge-sage);
   color: var(--concierge-deep);
@@ -213,6 +260,10 @@ main :is(.resort-photo-link, .room-floor-plans a, .about-travel-pair img) { bord
 }
 
 @media (max-width: 1000px) {
+  :root {
+    --concierge-hero-size: clamp(2.625rem, 6.2vw, 4rem);
+    --concierge-section-size: clamp(2rem, 4.2vw, 2.25rem);
+  }
   .main-nav { gap: 12px; }
 }
 @media (min-width: 1001px) {
@@ -241,6 +292,15 @@ main :is(.resort-photo-link, .room-floor-plans a, .about-travel-pair img) { bord
     background: linear-gradient(0deg, #172e28fa, #172e28ec 37%, #172e2800 77%);
   }
 }
+@media (max-width: 600px) {
+  :root {
+    --concierge-body-size: 1rem;
+    --concierge-hero-size: clamp(2.25rem, 1.7rem + 2.75vw, 2.625rem);
+    --concierge-heading-size: clamp(2rem, 1.65rem + 2vw, 2.375rem);
+    --concierge-section-size: clamp(1.75rem, 1.4rem + 1.75vw, 2rem);
+  }
+}
+
 @media (max-width: 520px) {
   .lagoon-hero :is(.hero-actions, .resort-actions) { gap: 10px; }
   .lagoon-hero :is(.hero-actions, .resort-actions) .button { width: 100%; }

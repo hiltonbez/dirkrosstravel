@@ -18,11 +18,11 @@
 .quote-result-page .quote-concierge-content p,
 .quote-result-page .quote-summary p { margin-bottom: 10px; }
 .quote-result-page :is(.quote-summary h2, .quote-section-heading h2) {
-  font: 400 clamp(25px, 4vw, 34px) / 1.15 Georgia, serif;
+  font: 500 var(--concierge-section-size) / 1.15 var(--concierge-serif);
   letter-spacing: -.02em;
 }
 .quote-result-page .quote-summary-price {
-  font: 400 clamp(32px, 6vw, 48px) / 1.1 Georgia, serif;
+  font: 700 var(--concierge-price-size) / 1.2 var(--concierge-sans);
   font-variant-numeric: tabular-nums;
 }
 .quote-result-page .text-link { color: var(--concierge-green); min-height: 44px; }

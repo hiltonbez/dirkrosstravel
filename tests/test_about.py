@@ -42,7 +42,7 @@ def test_about_profile_metadata_and_contact_details():
     assert 'og:image' in response.text
     assert 'srcset=' in response.text
     client = app.test_client()
-    assert 'BEACHCOMBER HOLIDAYS FROM SOUTH AFRICA' in client.get('/').text
+    assert 'Beachcomber holidays from South Africa' in client.get('/').text
     contact = client.get('/contact').text
     assert 'WhatsApp Dirk' in contact
     assert 'https://wa.me/27824475370' in contact

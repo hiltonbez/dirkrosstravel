@@ -19,7 +19,7 @@
 
 .quote-concierge .quote-concierge-content h1 {
   margin: 0 0 12px;
-  font: 400 clamp(34px, 4.8vw, 56px) / 1.05 Georgia, serif;
+  font: 500 var(--concierge-heading-size, clamp(34px, 4.8vw, 56px)) / 1.08 var(--concierge-serif, Georgia, serif);
   letter-spacing: -.035em;
   color: var(--concierge-ink);
 }
