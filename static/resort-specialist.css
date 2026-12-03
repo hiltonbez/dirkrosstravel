@@ -1,0 +1,109 @@
+.specialist-resort {
+  --resort-navy: #073b4c;
+  --resort-teal: #006768;
+  --resort-sand: #f5f1e8;
+  --resort-red: #d40911;
+}
+
+.specialist-resort .specialist-resort-hero {
+  display: grid;
+  align-items: center;
+  min-height: clamp(385px, 38vw, 560px);
+  padding: clamp(34px, 7vw, 90px) 0;
+  background: var(--resort-navy);
+}
+
+.specialist-resort-photo,
+.specialist-resort-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.specialist-resort-photo { z-index: -2; }
+.specialist-resort-photo img { object-fit: cover; object-position: center 52%; }
+
+.specialist-resort .specialist-resort-hero::after {
+  background: linear-gradient(90deg, #072e3cf2, #072e3cc7 58%, #072e3c38);
+}
+
+.specialist-resort-hero h1 {
+  color: #fff;
+  max-width: 19ch;
+  font-size: var(--concierge-hero-size);
+  text-wrap: balance;
+}
+
+.specialist-resort-hero .eyebrow { color: #dafffa; }
+.specialist-resort-hero .resort-positioning { max-width: 57ch; font-size: var(--concierge-body-size); }
+.specialist-resort-hero a:focus-visible { outline-color: #fff; }
+
+.specialist-resort :is(.resort-actions .button:not(.secondary), .specialist-resort-cta, .quote-submit) {
+  background: var(--resort-red);
+  border-color: var(--resort-red);
+}
+.specialist-resort :is(.resort-actions .button:not(.secondary), .specialist-resort-cta, .quote-submit):hover:not(:disabled) {
+  background: #ab1017;
+  border-color: #ab1017;
+}
+.specialist-resort-hero .button.secondary { background: transparent; border-color: #d7fcf7; color: #fff; }
+.specialist-resort-hero .button.secondary:hover { background: #fff; color: var(--resort-navy); }
+
+.specialist-resort .breadcrumbs { margin-block: 16px; flex-wrap: wrap; }
+.specialist-resort .resort-jump-nav { background: var(--resort-sand); }
+.specialist-resort .resort-jump-nav > div { gap: 2px 18px; padding-block: 4px; }
+.specialist-resort .resort-jump-nav a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.specialist-resort :is(#dirks-take, #rooms, #packages, #quote, #room-photos, #floor-plans-heading) { scroll-margin-top: 16px; }
+.specialist-resort #dirks-take .resort-media-band { background: var(--resort-sand); }
+.specialist-resort .dirks-take-grid > div { border-top: 1px solid var(--line); padding-top: 12px; }
+
+.specialist-resort #rooms .resort-room-band {
+  background: #fff;
+  padding: clamp(14px, 3vw, 28px);
+}
+.specialist-resort #rooms .rooms-preview-heading { flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.specialist-resort .specialist-room-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.specialist-resort .specialist-room-links .button { min-height: 44px; padding: 8px 13px; }
+.specialist-resort #room-photos { margin-bottom: 10px; }
+.specialist-resort #rooms .rooms-preview-track { gap: 16px; }
+.specialist-resort .rooms-preview-track .specialist-room-card {
+  flex-basis: calc((100% - 32px) / 3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--concierge-paper);
+}
+.specialist-room-card figcaption { padding: 10px 12px; }
+.specialist-room-card figcaption h3 { font: 600 var(--concierge-card-size)/1.3 var(--concierge-sans); margin: 0; }
+.specialist-room-card .text-link { min-height: 44px; }
+.specialist-room-card .room-photo-button:focus-visible { outline-offset: -4px; }
+
+.specialist-resort .room-floor-plans a { color: var(--resort-teal); min-height: 48px; }
+.specialist-resort .room-floor-plans a:focus-visible { outline-offset: 2px; }
+.specialist-room-dialog,
+.floor-plan-viewer { border-radius: var(--concierge-radius); overscroll-behavior: contain; }
+.specialist-room-dialog header,
+.floor-plan-viewer header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 6px;
+  background: var(--concierge-paper);
+}
+.floor-plan-viewer header { background: #fff; }
+.specialist-room-dialog [id^="room-plans-"] { scroll-margin-top: 110px; }
+.specialist-room-dialog .specialist-dialog-plan-link { min-height: 44px; margin-bottom: 8px; }
+
+@media (max-width: 700px) {
+  .specialist-resort .specialist-resort-hero { min-height: 340px; }
+  .specialist-resort .specialist-resort-hero::after { background: linear-gradient(90deg, #072e3cf2, #072e3cc9); }
+  .specialist-resort .rooms-preview-track .specialist-room-card { flex-basis: 86%; }
+  .specialist-resort .room-floor-plans ul { grid-template-columns: minmax(0, 1fr); }
+  .specialist-room-dialog { padding: 14px; }
+}
+
+@media (max-width: 390px) {
+  .specialist-resort .resort-actions .button { width: 100%; }
+  .specialist-resort .specialist-room-links { display: grid; grid-template-columns: minmax(0, 1fr); }
+}

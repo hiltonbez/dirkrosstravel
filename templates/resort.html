@@ -1,5 +1,4 @@
 {% extends 'base.html' %}
-{% from 'resort_media.html' import gallery, room_slide %}
 {% block document_title %}{{ research.title if research else resort.name }} Mauritius | Packages &amp; Quotes | Dirk Ross{% endblock %}
 {% block description %}{{ research.intro if research else resort.description|plain }} Compare rooms, explore facilities and request your Mauritius holiday quote from Dirk Ross.{% endblock %}
 {% block social_image %}{% set photo = resort_photo(resort) %}{{ photo.src if photo else super() }}{% endblock %}
@@ -19,18 +18,24 @@
 <script type="application/ld+json">{{ hotel|tojson }}</script>{% endif %}
 {% endif %}
 {% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='resort-specialist.css', v='1') }}">
+{% endblock %}
 {% block content %}
-<article class="resort-resource">
+<article class="resort-resource specialist-resort">
   {% set verified_photos = media|selectattr('category','equalto','resort')|list %}
   {% set photo = resort_photo(resort) %}
-  <header class="resort-hero lagoon-hero">
-    <div class="lagoon-hero-photo">
-    <img src="{{ photo.src if photo else resort.image_url }}" alt="{{ resort.name ~ ': ' ~ photo.name if photo else (resort.name if research and research.image_verified else 'Mauritius holiday inspiration, not a verified photograph of this resort') }}" width="1600" height="600" fetchpriority="high">
-    </div>
+  {% set hero_image = photo.src if photo else resort.image_url %}
+  {% set hero_sizes = hero_image|card_image_variants %}
+  <header class="resort-hero specialist-resort-hero">
+    <picture class="specialist-resort-photo">
+    {% if hero_sizes %}<source media="(max-width: 700px)" srcset="{% for width, source in hero_sizes.items() %}{{ source }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="100vw">{% endif %}
+    <img src="{{ hero_image }}" alt="{{ resort.name ~ ': ' ~ photo.name if photo else (resort.name if research and research.image_verified else 'Mauritius holiday inspiration, not a verified photograph of this resort') }}" width="1600" height="600" fetchpriority="high">
+    </picture>
     <div class="container resort-hero-inner"><p class="eyebrow">{{ research.coast if research else resort.location }}{% if research and research.stars %} &middot; {{ research.stars }}{% endif %}</p>
       <h1>{{ research.title if research else resort.name }}</h1><p class="resort-positioning">{{ research.intro if research else resort.description|plain }}</p>
       {% if research %}<ul class="resort-best-for" aria-label="Best suited to">{% for label in research.best_for.split(',') %}<li>{{ label.strip() }}</li>{% endfor %}</ul>{% endif %}
-      <div class="resort-actions"><a class="button" href="#packages">View packages <i data-lucide="arrow-down"></i></a><a class="button secondary" href="#quote">Get my quote <i data-lucide="arrow-right"></i></a></div>
+      <div class="resort-actions"><a class="button" href="#quote">Check live prices <i data-lucide="arrow-down" aria-hidden="true"></i></a>{% if research or floor_plans or supplier_rooms %}<a class="button secondary" href="#rooms">Explore rooms <i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}</div>
     </div>
   </header>
   {% if verified_photos %}{% elif not research or not research.image_verified %}<p class="container resort-photo-caption">Mauritius travel inspiration. This photograph is not verified as {{ resort.name }}.</p>{% endif %}
@@ -43,7 +48,6 @@
   {% if resort.code == 'TAB' %}<div class="container resort-notice" role="note"><strong>Renovation: 15 May to 15 October 2026</strong><p>Supplier photographs and 2025-26 room plans may show pre-renovation interiors. Confirm the reopening date and your room's current layout with Dirk.</p></div>{% endif %}
   {% set resort_photos = media|selectattr('category','equalto','resort')|list %}
   {% set room_photos = media|selectattr('category','equalto','room')|list %}
-  {% set room_plans = media|selectattr('category','equalto','plan')|list %}
   {% set resort_maps = media|selectattr('category','equalto','map')|list %}
   {% endif %}
   {% if dirks_take or resort.advisor_notes %}
@@ -86,12 +90,12 @@
 {% if floor_plans %}
 <dialog class="floor-plan-viewer" aria-labelledby="floor-plan-dialog-title">
   <header><h2 id="floor-plan-dialog-title"></h2><form method="dialog"><button type="submit" aria-label="Close floor plan" autofocus><i data-lucide="x" aria-hidden="true"></i></button></form></header>
-  <img data-floor-image alt="">
-  <p data-floor-error role="status" hidden>The floor plan image couldn’t load. You can try the official room page below.</p>
   <div class="floor-plan-viewer-links">
     <a class="text-link" data-floor-full target="_blank" rel="noopener">Open full size</a>
     <a class="text-link" data-floor-source target="_blank" rel="noopener">Official room details</a>
   </div>
+  <img data-floor-image alt="">
+  <p data-floor-error role="status" hidden>The floor plan image couldn’t load. You can try the official room page above.</p>
   <p class="floor-plan-credit">Floor plan © Beachcomber Resorts &amp; Hotels</p>
 </dialog>
 {% endif %}

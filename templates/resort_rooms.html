@@ -1,7 +1,23 @@
 {% from 'resort_media.html' import room_slide %}
 {% from 'room_capacity.html' import room_capacity %}
 {% if research or floor_plans or supplier_rooms %}
-<section id="rooms" class="section"><div class="resort-room-band"><p class="eyebrow">COMPARE THE LAYOUT, NOT JUST THE NAME</p><div class="rooms-preview-heading"><h2 class="resort-icon-heading"><i data-lucide="bed-double" aria-hidden="true"></i>Rooms &amp; accommodation</h2>{% if room_photos %}<div class="rooms-preview-controls"><button type="button" data-room-prev aria-label="Previous room photographs" title="Previous room photographs"><i data-lucide="chevron-left"></i></button><button type="button" data-room-next aria-label="Next room photographs" title="Next room photographs"><i data-lucide="chevron-right"></i></button></div>{% endif %}</div>
+<section id="rooms" class="section"><div class="resort-room-band"><div class="rooms-preview-heading"><h2 class="resort-icon-heading"><i data-lucide="bed-double" aria-hidden="true"></i>Rooms &amp; accommodation</h2>{% if room_photos %}<div class="rooms-preview-controls"><button type="button" data-room-prev aria-label="Previous room photographs" title="Previous room photographs"><i data-lucide="chevron-left"></i></button><button type="button" data-room-next aria-label="Next room photographs" title="Next room photographs"><i data-lucide="chevron-right"></i></button></div>{% endif %}</div>
+  {% if room_photos or floor_plans %}
+  <nav class="specialist-room-links" aria-label="Browse room media">
+    {% if room_photos %}<a class="button secondary" href="#room-photos"><i data-lucide="images" aria-hidden="true"></i>Room photos</a>{% endif %}
+    {% if floor_plans %}<a class="button secondary" href="#floor-plans-heading"><i data-lucide="expand" aria-hidden="true"></i>Floor plans</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% if room_photos %}
+  <h3 id="room-photos">Room photos by category</h3>
+  <div class="rooms-preview-track" tabindex="0" role="region" aria-label="{{ resort.name }} room photographs carousel">
+    {% for detail in room_details|unique(attribute='name') %}
+      {{ room_slide(detail.photos[0], detail.id, resort, detail=detail) }}
+    {% endfor %}
+  </div>
+  <div class="rooms-preview-bottom"><p data-room-position aria-live="polite"></p></div>
+  <p class="rooms-preview-note">Photographs may show earlier interiors. Confirm your room category and layout in your quote.</p>
+  {% endif %}
   {% if supplier_rooms %}
   <details class="resort-details supplier-rooms">
     <summary>Compare room sizes, occupancy &amp; layouts</summary>
@@ -33,15 +49,12 @@
     <p class="rooms-preview-note">Layouts are illustrative. Confirm the exact room category and bedding in your quote.</p>
   </div>
   {% endif %}
-  {% if room_photos %}<div class="rooms-preview-track" tabindex="0" role="region" aria-label="{{ resort.name }} room photographs carousel">
-    {% for photo in room_photos %}{{ room_slide(photo, loop.index0, resort) }}{% endfor %}
-  </div><div class="rooms-preview-bottom"><p data-room-position aria-live="polite"></p><a class="button" href="#quote">Check rooms for my dates <i data-lucide="arrow-right"></i></a></div><p class="rooms-preview-note">Photographs may show different room categories or earlier interiors. Confirm your room category and layout in your quote.</p>{% endif %}
   {% if research and not supplier_rooms %}<details class="resort-details"><summary>Compare room sizes, occupancy &amp; layouts</summary>
   <p>Occupancy limits below come from the official factsheet. Child ages, extra beds and interleading availability must match your written quote. Areas are approximate; unconfirmed sizes are marked.</p>
   <div class="table-scroll resort-room-scroll" tabindex="0" role="region" aria-label="Room category comparison"><table class="resort-room-table"><caption>{{ resort.name }} room categories</caption><thead><tr><th scope="col">Room category</th><th scope="col">Maximum occupancy</th><th scope="col">Approx. area</th><th scope="col">Location &amp; layout</th></tr></thead><tbody>
   {% for room in (room_details|map(attribute='facts')|select|list if resort.code == 'MAU' else research.rooms) %}<tr><th scope="row">{{ room.name }}</th><td>{{ room.capacity or 'Confirm with Dirk' }}</td><td>{{ room.size ~ ' sq m' if room.size else 'Confirm size' }}</td><td>{{ room.detail }}</td></tr>{% endfor %}
   </tbody></table></div>
   </details>{% endif %}
-  {% if not room_photos %}<a class="text-link" href="#quote">Check rooms for my dates <i data-lucide="arrow-right"></i></a>{% endif %}
+  <a class="button specialist-resort-cta" href="#quote">Check rooms for my dates <i data-lucide="arrow-right" aria-hidden="true"></i></a>
 </div></section>
 {% endif %}
