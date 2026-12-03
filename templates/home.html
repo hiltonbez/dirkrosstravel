@@ -3,7 +3,6 @@
 {% block description %}Compare Beachcomber resorts in Mauritius and check live holiday prices for your dates, travellers and South African departure city.{% endblock %}
 {% block seo %}
 {{ super() }}
-<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css', v='6') }}">
 {% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}
 {% set root_url = canonical_url(url_for('public.home')) %}
 {% set brand = site.get('brand_name', 'Mauritius Holiday Packages') %}
@@ -11,6 +10,9 @@
   {'@type': 'TravelAgency', '@id': root_url ~ '#agency', 'name': 'Dirk Ross | Flight Centre Independent', 'url': root_url, 'areaServed': 'South Africa', 'telephone': site.get('contact_phone_international', '+27824475370')},
   {'@type': 'WebSite', '@id': root_url ~ '#website', 'name': brand, 'url': root_url, 'inLanguage': 'en-ZA', 'publisher': {'@id': root_url ~ '#agency'}}
 ]}|tojson }}</script>
+{% endblock %}
+{% block page_styles %}
+{% if request.endpoint == 'public.home' %}<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css', v='6') }}">{% endif %}
 {% endblock %}
 {% block content %}
 <div class="{% block home_layout_class %}home-layout{% endblock %}">

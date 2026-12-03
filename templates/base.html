@@ -30,6 +30,7 @@
   {% if request.blueprint != 'admin' and not request.path.startswith('/previews/') %}
   <link rel="stylesheet" href="{{ url_for('static', filename='lagoon.css', v='3') }}">
   {% endif %}
+  {% block page_styles %}{% endblock %}
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
   <script defer src="{{ url_for('static', filename='app.js', v='2') }}"></script>
   {% if analytics_actions_enabled() and error is undefined %}
