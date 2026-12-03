@@ -1,14 +1,115 @@
-{% extends 'base.html' %}{% block title %}Compare Beachcomber Resorts{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Compare Beachcomber Resorts{% endblock %}
 {% block description %}Compare Beachcomber resorts in Mauritius side by side by location, room options, meal plans and facilities. Build a shortlist for your holiday.{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='compare-specialist.css', v='1') }}">
+{% endblock %}
 {% block content %}
-<section class="container page-heading"><p class="eyebrow">BEACHCOMBER &middot; MAURITIUS</p><h1>Compare what matters to you</h1><p>Choose up to three resorts. Facilities and room availability must be confirmed for your stay.</p></section>
-<section class="container section-topless"><form method="get" class="compare-picker" data-compare-picker><div class="compare-choices">{% for resort in resorts %}<label class="check-label"><input name="resort" type="checkbox" value="{{ resort.code }}" {% if resort in selected %}checked{% endif %}>{{ resort.name }}</label>{% endfor %}</div><button class="button" type="submit"><i data-lucide="scale"></i>Compare resorts</button><p class="finder-error" role="alert" hidden></p></form>
-{% if selected %}<div class="table-scroll compare-scroll" tabindex="0" role="region" aria-label="Resort comparison"><table class="compare-table"><caption>Beachcomber resort comparison</caption><thead><tr><th scope="col">Your decision</th>{% for resort in selected %}<th scope="col"><a href="{{ url_for('public.resort_detail',slug=resort.slug) }}"><img src="{{ resort_photo(resort).src if resort_photo(resort) else resort.image_url }}" alt="{{ resort.name ~ ': ' ~ resort_photo(resort).name if resort_photo(resort) else resort.name ~ ' holiday inspiration' }}" width="400" height="250">{{ resort.name }}</a></th>{% endfor %}</tr></thead><tbody>
-{% for key,label in [('location','Location'),('best_for','Best for'),('meals','Meal plans'),('families','Families and children'),('beach','Beach'),('pools','Pools'),('included','Included activities'),('wellness','Spa, fitness and golf'),('caution','Before you book')] %}<tr><th scope="row">{{ label }}</th>{% for resort in selected %}{% set info = research_by_code.get(resort.code) %}<td>{{ info.get(key) if info else (resort.location if key == 'location' else 'Ask Dirk to confirm.') }}</td>{% endfor %}</tr>{% endfor %}
-<tr><th scope="row">Sourced interests</th>{% for resort in selected %}<td>{% set interests = tags(resort) %}{% if interests %}{% for key in priorities %}{% if key in interests %}<span class="comparison-interest">{{ priorities[key] }}</span>{% endif %}{% endfor %}{% else %}Needs source review{% endif %}</td>{% endfor %}</tr>
-<tr><th scope="row">Dirk's Take</th>{% for resort in selected %}<td>{{ resort.advisor_notes or 'Ask Dirk for his personal recommendation.' }}</td>{% endfor %}</tr>
-<tr><th scope="row">Rooms and resort details</th>{% for resort in selected %}{% set info = research_by_code.get(resort.code) %}<td><a class="text-link" href="{{ url_for('public.resort_detail',slug=resort.slug) }}">Explore {{ resort.name }} <i data-lucide="arrow-right"></i></a><span class="table-note">{{ 'Information checked: ' ~ info.reviewed if info else 'Awaiting detailed source review' }}</span></td>{% endfor %}</tr>
-<tr><th scope="row">Your price</th>{% for resort in selected %}<td>Quote required<span class="table-note">Dates, city, party and room dependent</span></td>{% endfor %}</tr></tbody></table></div>
-<div class="planning-actions"><form method="post" action="{{ url_for('public.compare_enquire') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% for resort in selected %}<input type="hidden" name="resort" value="{{ resort.code }}">{% endfor %}<button class="button" type="submit">Ask Dirk about these resorts <i data-lucide="arrow-right"></i></button></form><button class="button secondary" type="button" data-share-comparison><i data-lucide="copy"></i>Copy comparison link</button><span role="status" data-copy-status></span></div>
-{% else %}<div class="comparison-intro"><i data-lucide="scale"></i><h2>A clearer way to choose.</h2><p>Compare location, dining, family facilities and personal advice side by side.</p><a class="text-link" href="{{ url_for('public.resort_finder') }}">Not sure where to start? Find my resort <i data-lucide="arrow-right"></i></a></div>{% endif %}
-<p class="muted">Comparison links contain only resort codes, not your private quote or travel brief. Supplier photographs may show earlier interiors. Confirm your room layout and inclusions before booking.</p></section>{% endblock %}
+<div class="specialist-compare">
+  <div class="specialist-compare-intro">
+    <section class="container page-heading">
+      <p class="eyebrow">Beachcomber holidays from South Africa</p>
+      <h1>Compare Beachcomber resorts</h1>
+      <p>Choose up to three resorts and compare the rooms, beaches, meal plans and facilities that matter to your trip.</p>
+    </section>
+  </div>
+
+  <div class="container section">
+    <details class="specialist-compare-picker" id="choose-resorts"{% if not selected %} open{% endif %}>
+      <summary>{{ 'Change resorts · ' ~ selected|length ~ ' selected' if selected else 'Choose resorts' }}</summary>
+      <form method="get" action="{{ url_for('public.compare') }}" class="compare-picker" data-compare-picker>
+        <fieldset>
+          <legend>Select up to three</legend>
+          <div class="compare-choices">
+            {% for resort in resorts %}
+            <label class="check-label"><input name="resort" type="checkbox" value="{{ resort.code }}"{% if resort in selected %} checked{% endif %}>{{ resort.name }}</label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <button class="button" type="submit">Compare selected resorts <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        <p class="finder-error" role="alert" hidden></p>
+      </form>
+    </details>
+
+    {% if selected %}
+    <section class="specialist-comparison" aria-labelledby="comparison-heading">
+      <h2 id="comparison-heading">Your comparison</h2>
+      {% if selected|length == 1 %}<p>Open <strong>Change resorts</strong> to add another resort to your comparison.</p>{% endif %}
+      <nav class="specialist-compare-topics" aria-label="Jump to a comparison topic">
+        <a href="#compare-meals">Meal plans</a><a href="#compare-families">Families</a><a href="#compare-beach">Beach</a><a href="#compare-advice">Dirk’s take</a>
+      </nav>
+      <div class="specialist-compare-cards" data-resort-count="{{ selected|length }}">
+        {% for resort in selected %}
+        {% set photo = resort_photo(resort) %}
+        {% set image = photo.src if photo else resort.image_url %}
+        {% set variants = image|card_image_variants %}
+        <article class="package-card">
+          <a class="card-photo" href="{{ url_for('public.resort_detail', slug=resort.slug) }}" aria-label="Explore {{ resort.name }}">
+            <img src="{{ variants.get(400, image) }}"{% if variants %} srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 540px) 100vw, 400px"{% endif %} alt="" width="600" height="400" loading="lazy">
+          </a>
+          <div class="card-body">
+            <p class="eyebrow">{{ resort.location }}</p>
+            <h3><a href="{{ url_for('public.resort_detail', slug=resort.slug) }}">{{ resort.name }}</a></h3>
+            <a class="button" href="{{ url_for('public.quote_search', resort=resort.code) }}" aria-label="Check live prices for {{ resort.name }}">Check live prices</a>
+            <a class="text-link" href="{{ url_for('public.resort_detail', slug=resort.slug, _anchor='rooms') }}">See rooms and layouts <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+      <p class="muted specialist-compare-note">Check prices using the same dates, departure city and travellers for each resort.</p>
+
+      <table class="specialist-compare-table" role="table">
+        <caption>Resort details by topic</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">What to compare</th>
+            {% for resort in selected %}<th scope="col" role="columnheader">{{ resort.name }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {% for key,label in [('location','Location'),('best_for','Best for'),('meals','Meal plans'),('families','Families and children'),('beach','Beach'),('pools','Pools'),('included','Included activities'),('wellness','Spa, fitness and golf'),('advice','Dirk’s Take'),('caution','Before you book'),('interests','Sourced interests')] %}
+          <tr id="compare-{{ key }}" role="row">
+            <th scope="row" role="rowheader">{{ label }}</th>
+            {% for resort in selected %}
+            {% set info = research_by_code.get(resort.code) %}
+            <td role="cell">
+              <strong class="specialist-mobile-resort-name" aria-hidden="true">{{ resort.name }}</strong>
+              {% if key == 'advice' %}
+                {% set take = dirks_takes.get(resort.code) %}
+                {% if take %}<p>{{ take[0] }}</p><p><strong>Room I’d recommend</strong><br>{{ take[1] }}</p><p><strong>One thing to consider</strong><br>{{ take[2] }}</p>{% endif %}
+                {% if resort.advisor_notes %}<p>{{ resort.advisor_notes }}</p>{% elif not take %}<p>Ask Dirk for his personal recommendation.</p>{% endif %}
+              {% elif key == 'interests' %}
+                {% set interests = tags(resort) %}
+                {% if interests %}{% for priority in priorities if priority in interests %}<span class="comparison-interest">{{ priorities[priority] }}</span>{% endfor %}
+                {% else %}Needs source review{% endif %}
+                {% if info %}<span class="table-note">Information checked: {{ info.reviewed }}</span>{% endif %}
+              {% else %}
+                {{ info.get(key) if info else (resort.location if key == 'location' else 'Ask Dirk to confirm.') }}
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <div class="planning-actions">
+        <form method="post" action="{{ url_for('public.compare_enquire') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {% for resort in selected %}<input type="hidden" name="resort" value="{{ resort.code }}">{% endfor %}
+          <button class="button" type="submit">Ask Dirk about these resorts <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+        </form>
+        <button class="button secondary" type="button" data-share-comparison><i data-lucide="copy" aria-hidden="true"></i>Copy comparison link</button>
+        <span role="status" data-copy-status></span>
+      </div>
+      <p class="muted">Comparison links contain only the selected resorts. Supplier photographs may show earlier interiors. Confirm your room layout and inclusions before booking.</p>
+    </section>
+    {% else %}
+    <div class="comparison-intro">
+      <h2>Need help narrowing it down?</h2>
+      <p>Get a shortlist based on who’s travelling and what matters to you.</p>
+      <a class="text-link" href="{{ url_for('public.resort_finder') }}">Find my resort <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

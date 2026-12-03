@@ -1,0 +1,124 @@
+.specialist-compare {
+  --compare-navy: #073b4c;
+  --compare-teal: #006768;
+  --compare-sand: #f5f1e8;
+  --compare-red: #d40911;
+}
+
+.specialist-compare-intro {
+  background: var(--compare-sand);
+  border-bottom: 1px solid var(--line);
+}
+
+.specialist-compare-intro h1 { color: var(--compare-navy); }
+.specialist-compare-intro p:not(.eyebrow) { max-width: 64ch; margin-bottom: 0; }
+.specialist-compare .button:not(.secondary) { background: var(--compare-red); border-color: var(--compare-red); }
+.specialist-compare .button:not(.secondary):hover { background: #ab1017; border-color: #ab1017; }
+.specialist-compare .text-link { color: var(--compare-teal); min-height: 44px; }
+
+.specialist-compare-picker {
+  border: 1px solid var(--line);
+  border-radius: var(--concierge-radius);
+  background: #fff;
+}
+
+.specialist-compare-picker summary {
+  min-height: 48px;
+  align-content: center;
+  padding: 8px 18px;
+  color: var(--compare-navy);
+}
+
+main .specialist-compare .compare-picker {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--concierge-radius) var(--concierge-radius);
+  background: #fff;
+}
+
+.specialist-compare .compare-picker fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.specialist-compare .compare-picker legend { margin-bottom: 10px; font-size: 1rem; font-weight: 600; }
+.specialist-compare .compare-choices { gap: 8px; }
+.specialist-compare .compare-choices label {
+  min-height: 48px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.specialist-compare .compare-choices label:has(:checked) { border-color: var(--compare-teal); background: #edf5f3; }
+.specialist-compare .comparison-intro { margin-top: 24px; padding: 22px; }
+.specialist-comparison { margin-top: 24px; }
+.specialist-comparison h2 { color: var(--compare-navy); font-size: var(--concierge-section-size); }
+
+.specialist-compare-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.specialist-compare-cards[data-resort-count="1"] { grid-template-columns: minmax(0, 380px); }
+.specialist-compare-cards[data-resort-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.specialist-compare-cards .package-card,
+.specialist-compare-cards .card-body { display: flex; flex-direction: column; }
+.specialist-compare-cards .card-body { flex: 1; justify-content: flex-start; }
+.specialist-compare-cards .card-body .button { align-self: start; margin-top: auto; }
+.specialist-compare-note { margin-block: 14px 20px; }
+
+.specialist-compare-topics { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 20px; }
+.specialist-compare-topics a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--compare-teal);
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.specialist-compare-table { table-layout: fixed; border-top: 1px solid var(--line); }
+.specialist-compare-table caption { text-align: left; padding-bottom: 10px; font-weight: 600; }
+.specialist-compare-table thead th { background: var(--compare-navy); color: #fff; font-size: .9rem; }
+.specialist-compare-table thead th:first-child { width: 18%; }
+.specialist-compare-table :is(th, td) { vertical-align: top; overflow-wrap: anywhere; }
+.specialist-compare-table tbody th { background: var(--compare-sand); color: var(--compare-navy); font-size: .875rem; }
+.specialist-compare-table td { background: #fff; font-size: .9375rem; }
+.specialist-compare-table td :last-child { margin-bottom: 0; }
+.specialist-compare-table tbody tr { scroll-margin-top: 16px; }
+.specialist-mobile-resort-name { display: none; }
+.specialist-compare [data-copy-status] { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .specialist-compare-table,
+  .specialist-compare-table :is(caption, tbody, tr, td, th) { display: block; }
+  .specialist-compare-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .specialist-compare-table tbody tr { padding-bottom: 12px; }
+  .specialist-compare-table tbody th { font-size: 1rem; }
+  .specialist-compare-table td { border-inline: 1px solid var(--line); }
+  .specialist-mobile-resort-name { display: block; margin-bottom: 5px; color: var(--compare-teal); }
+}
+
+@media (max-width: 540px) {
+  .specialist-compare-cards[data-resort-count] { grid-template-columns: minmax(0, 1fr); }
+  .specialist-compare-cards .package-card {
+    display: grid;
+    grid-template-columns: minmax(72px, .42fr) minmax(0, 1fr);
+  }
+  .specialist-compare-cards .card-photo { aspect-ratio: auto; }
+  .specialist-compare-cards .card-photo img { position: absolute; inset: 0; }
+  .specialist-compare-cards .card-body { padding: 12px; }
+  .specialist-compare-cards .card-body .button { padding-inline: 12px; }
+  .specialist-compare .compare-choices label { min-height: 54px; }
+  .specialist-compare .planning-actions > :is(form, button),
+  .specialist-compare .planning-actions form button { width: 100%; }
+}

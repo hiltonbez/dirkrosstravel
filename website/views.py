@@ -201,9 +201,10 @@ def selected_resorts(codes):
 @public.get('/compare')
 def compare():
     from .resort_research import research_for
+    from .resort_research_data import DIRKS_TAKES
     selected = selected_resorts(request.args.getlist('resort'))
     return render_template('compare.html', resorts=db.session.execute(resorts_query()).scalars().all(),
-                           selected=selected, priorities=PRIORITIES, tags=reviewed_tags,
+                           selected=selected, priorities=PRIORITIES, tags=reviewed_tags, dirks_takes=DIRKS_TAKES,
                            research_by_code={r.code: research_for(r) for r in selected})
 
 
