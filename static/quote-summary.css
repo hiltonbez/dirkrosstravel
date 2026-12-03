@@ -1,6 +1,10 @@
 .quote-result-page {
-  --quote-paper: var(--concierge-sand);
-  --quote-ivory: var(--concierge-paper);
+  --specialist-navy: #073b4c;
+  --specialist-teal: #006768;
+  --specialist-sand: #f5f1e8;
+  --specialist-red: #d40911;
+  --quote-paper: var(--specialist-sand);
+  --quote-ivory: #fff;
   overflow-wrap: anywhere;
 }
 .quote-result-page :is(#room-options, #quote-flight-heading, .room-option[id]) { scroll-margin-top: 110px; }
@@ -10,10 +14,6 @@
   border-radius: 12px;
   background: var(--quote-ivory);
   color: var(--concierge-ink);
-}
-.quote-result-page .quote-summary {
-  margin-top: 18px;
-  background: var(--quote-paper);
 }
 .quote-result-page .quote-concierge-content p,
 .quote-result-page .quote-summary p { margin-bottom: 10px; }
@@ -25,7 +25,7 @@
   font: 700 var(--concierge-price-size) / 1.2 var(--concierge-sans);
   font-variant-numeric: tabular-nums;
 }
-.quote-result-page .text-link { color: var(--concierge-green); min-height: 44px; }
+.quote-result-page .text-link { color: var(--specialist-teal); min-height: 44px; }
 .quote-result-page .button {
   color: var(--quote-ivory);
   background: var(--concierge-green);
@@ -55,7 +55,6 @@
 .quote-result-page .quote-results { margin: 30px 0; }
 .quote-result-page .quote-results .room-option { margin: 16px 0; }
 .quote-result-page .room-option .section-heading { gap: 8px 18px; }
-.quote-result-page .room-option .section-heading h3 { margin: 0; font-size: clamp(20px, 3vw, 25px); }
 .quote-result-page .room-option .status { white-space: normal; }
 .quote-result-page :is(.quote-room-list, .quote-meal-options, .quote-flight-legs) {
   list-style: none;
@@ -88,7 +87,10 @@
   grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr));
   gap: 6px 14px;
   padding: 12px;
-  border-bottom: 1px solid var(--concierge-line);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  background: #fff;
 }
 .quote-result-page .quote-meal-options li:nth-child(odd) { background: var(--quote-paper); }
 .quote-result-page .quote-meal-options :is(h4, p) { margin: 0; font-size: 1rem; }
@@ -153,4 +155,125 @@
   .quote-result-page .quote-meal-options h4 { grid-column: 1 / -1; }
   .quote-result-page .quote-summary-actions :is(form, .button) { width: 100%; }
   .quote-result-page .quote-flight-alternative { padding-inline: 10px; }
+}
+.quote-result-page .quote-concierge-panel {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  border: 0;
+  background: var(--specialist-navy);
+  color: #fff;
+}
+
+.quote-result-page .quote-concierge-photo {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  z-index: -2;
+}
+.quote-result-page .quote-concierge-photo img { object-position: center 55%; }
+.quote-result-page .quote-concierge-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #072e3cf2, #072e3cbd 62%, #072e3c40);
+}
+
+.quote-result-page .quote-concierge-content {
+  width: min(100%, 740px);
+  padding-bottom: clamp(44px, 6.6vw, 80px);
+}
+
+.quote-result-page .quote-concierge-content :is(h1, p, .text-link) { color: #fff; }
+.quote-result-page .quote-concierge-content :is(.eyebrow, .muted) { color: #dafffa; }
+.quote-result-page .quote-concierge-content a:hover { text-decoration: underline; }
+.quote-result-page .quote-concierge-content .text-link:focus-visible { outline-color: #fff; }
+
+.quote-result-page .quote-summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  column-gap: 22px;
+  width: calc(100% - 32px);
+  margin: -32px auto 0;
+  background: #fff;
+  box-shadow: 0 10px 30px #073b4c15;
+}
+
+.quote-result-page .quote-summary :is(h2, .quote-summary-price),
+.quote-result-page .quote-section-heading h2 { color: var(--specialist-navy); }
+.quote-result-page .quote-summary-actions .button:not(.secondary) {
+  background: var(--specialist-red);
+  border-color: var(--specialist-red);
+}
+.quote-result-page .quote-summary-actions .button:not(.secondary):hover { background: #ab1017; border-color: #ab1017; }
+.quote-result-page .quote-summary-detail :is(summary, ul) { margin-block: 0; }
+
+.quote-room-layout.has-comparison {
+  display: grid;
+  grid-template-columns: minmax(235px, .46fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(14px, 3vw, 28px);
+}
+
+.quote-room-comparison {
+  min-width: 0;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--quote-paper);
+}
+
+.quote-room-comparison h3 {
+  margin: 0 0 10px;
+  font-family: var(--concierge-sans);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.quote-result-page #room-comparison-heading { scroll-margin-top: 110px; }
+.quote-result-page .quote-room-comparison .quote-room-list { margin: 0; background: #fff; font-size: .875rem; }
+.quote-result-page .quote-room-list a { padding: 10px; }
+.quote-result-page .quote-room-list-price { line-height: 1.35; }
+.quote-result-page .quote-room-list-price strong { display: block; }
+
+.quote-result-page .quote-room-title { margin-bottom: 12px; }
+.quote-result-page .quote-room-title h3 {
+  font-family: var(--concierge-sans);
+  font-weight: 600;
+  font-size: var(--concierge-card-size);
+  margin: 0;
+}
+
+.quote-result-page .quote-room-facts { margin-bottom: 8px; }
+.quote-room-description summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--specialist-teal);
+}
+.quote-room-description p { max-width: 65ch; }
+
+.quote-result-page .quote-flight-alternative {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+.quote-result-page .quote-flight-preview { margin-inline-start: 0; }
+.quote-result-page .quote-flight-route > :last-child,
+.quote-result-page .quote-flight-preview > :last-child { text-align: right; }
+
+@media (max-width: 900px) {
+  .quote-room-layout.has-comparison { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+@media (max-width: 700px) {
+  .quote-result-page .quote-summary { grid-template-columns: minmax(0, 1fr); }
+  .quote-result-page .quote-concierge-panel::after { background: linear-gradient(90deg, #072e3cf2, #072e3cbd); }
+  .quote-result-page .quote-room-comparison { padding: 10px; }
+}
+
+@media (max-width: 540px) {
+  .quote-result-page .quote-summary { width: calc(100% - 14px); margin-top: -18px; }
+  .quote-result-page .quote-room-list a { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 }

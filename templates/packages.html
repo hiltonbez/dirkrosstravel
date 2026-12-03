@@ -3,8 +3,13 @@
 {% from 'breadcrumbs.html' import breadcrumbs with context %}
 {% block title %}{{ collection.title ~ ' from South Africa' if collection else 'Mauritius Holiday Deals from South Africa | Beachcomber Packages' }}{% endblock %}
 {% block description %}{{ collection.description if collection else 'Browse Beachcomber holidays in Mauritius and check live prices in rand for your dates and travellers, with flights from South Africa or as a land-only package.' }}{% endblock %}
-{% block seo %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='packages-landing.css') }}">{% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='packages-landing.css', v='2') }}">
+{% if featured_deals %}<link rel="stylesheet" href="{{ url_for('static', filename='featured-deals.css') }}">{% endif %}
+{% endblock %}
 {% block content %}
+<div class="specialist-packages">
+<div class="specialist-packages-hero">
 <section class="page-heading container packages-intro">
   {{ breadcrumbs([('Home', url_for('public.home')), ('Packages', url_for('public.packages'))] + ([(collection.title, request.script_root ~ request.path)] if collection else [])) }}
   <h1>{{ collection.title if collection else category ~ ' holidays in Mauritius' if category else 'Mauritius Holiday Deals from South Africa' }}</h1>
@@ -15,10 +20,11 @@
   {% endif %}
   <div class="planning-actions">
     <a class="button" href="{{ url_for('public.quote_search') }}">Check prices with flights</a>
-    <a class="text-link" href="{{ url_for('public.quote_search', flights='no') }}">Check land-only prices</a>
+    <a class="button secondary" href="{{ url_for('public.quote_search', flights='no') }}">Check land-only prices</a>
     {% if collection %}<a class="text-link" href="{{ url_for('public.guide_detail', slug=collection.guide) }}">{{ collection.guide_label }}</a>{% endif %}
   </div>
 </section>
+</div>
 <nav class="container packages-collections" aria-label="Browse by holiday type">
   <a href="{{ url_for('public.packages') }}"{% if not category and not search %} aria-current="page"{% endif %}>All Deals</a>
   {% for slug, item in collections.items() %}
@@ -28,22 +34,40 @@
   {% if flights_guide_slug %}<a href="{{ url_for('public.guide_detail', slug=flights_guide_slug) }}">Packages With Flights</a>{% endif %}
 </nav>
 {% if featured_deals %}
-<section class="container section section-topless" aria-labelledby="current-offers-heading">
-  <h2 id="current-offers-heading">Current Beachcomber deals</h2>
+<section class="container section section-topless specialist-featured" aria-labelledby="current-offers-heading">
+  <div class="section-heading">
+    <h2 id="current-offers-heading">Current Beachcomber deals</h2>
+    <a class="text-link" href="#package-results-heading">Browse all packages <i data-lucide="arrow-down" aria-hidden="true"></i></a>
+  </div>
   <div class="package-grid">{% include 'featured_deal_cards.html' %}</div>
 </section>
 {% endif %}
 <section class="container section section-topless" aria-labelledby="package-results-heading">
-  <h2 id="package-results-heading">Find a Beachcomber package</h2>
-  <form class="filter-bar" method="get" action="{{ url_for('public.packages') }}">
+  <div class="section-heading">
+    <h2 id="package-results-heading">Find a Beachcomber package</h2>
+    <a class="text-link" href="{{ url_for('public.compare') }}">Compare resorts <i data-lucide="arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <div class="specialist-package-results">
+  <details class="specialist-package-filter" open>
+    <summary>Filter packages{% if search %} <span>· {{ search }}</span>{% endif %}</summary>
+  <form method="get" action="{{ url_for('public.packages') }}">
     <label>Search<input type="search" name="q" value="{{ search }}" placeholder="Resort or holiday"></label>
     <label>Holiday type<select name="category"><option value="">All holidays</option>{% for item in ('Family','Honeymoon','All-Inclusive','Golf','Luxury') %}<option {% if category == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></label>
-    <button class="button" type="submit"><i data-lucide="search" aria-hidden="true"></i> Search</button>
-    <a href="{{ url_for('public.packages') }}" class="text-link">Reset</a>
+    <button class="button" type="submit">Apply filters <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+    <a href="{{ url_for('public.packages') }}" class="text-link">Clear filters</a>
   </form>
+  </details>
+  <div class="specialist-package-list">
+  <p class="specialist-result-count">{{ packages|length }} {{ 'package' if packages|length == 1 else 'packages' }}{% if search %} matching “{{ search }}”{% endif %}</p>
+  {% if packages %}
   <div class="package-grid">
   {% for package in packages %}{{ package_card(package, rate_price, quote_link=true, all_inclusive=category == 'All-Inclusive') }}
-  {% else %}{% if not featured_deals %}<div class="empty-state"><h3>No matching holidays</h3><p>Try another category or ask Dirk to arrange a personal quote.</p><a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a></div>{% endif %}{% endfor %}
+  {% endfor %}
+  </div>
+  {% elif not featured_deals %}
+  <div class="specialist-package-notice"><h3>No matching holidays</h3><p>Try another category or ask Dirk to arrange a personal quote.</p><a class="button" href="{{ url_for('public.contact') }}">Contact Dirk</a></div>
+  {% endif %}
+  </div>
   </div>
 </section>
 {% if collection and not search %}
@@ -63,4 +87,5 @@
   </div>
 </section>
 {% endif %}
+</div>
 {% endblock %}

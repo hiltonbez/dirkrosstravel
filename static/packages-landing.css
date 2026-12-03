@@ -1,27 +1,109 @@
-.packages-intro {
-  background: #faf8f4;
-  color: #11283b;
-  border: 1px solid #e5ddd0;
-  border-radius: 10px;
-  margin-top: clamp(20px, 4vw, 52px);
-  padding: clamp(20px, 5vw, 56px);
+.specialist-packages {
+  --specialist-navy: #073b4c;
+  --specialist-teal: #006768;
+  --specialist-sand: #f5f1e8;
+  --specialist-red: #d40911;
 }
-.packages-intro .planning-actions { margin-bottom: 0; }
-.packages-collections {
+
+.specialist-packages-hero {
+  background: var(--specialist-sand);
+  border-bottom: 1px solid var(--line);
+}
+
+main .specialist-packages .packages-intro {
+  background: transparent;
+  border: 0;
+  padding-block: clamp(24px, 5vw, 60px);
+}
+
+.packages-intro .breadcrumbs { margin-bottom: 16px; }
+.packages-intro h1 { color: var(--specialist-navy); text-wrap: balance; }
+.packages-intro > p { max-width: 65ch; }
+.packages-intro .planning-actions { margin: 20px 0 0; }
+
+.specialist-packages .button:not(.secondary) {
+  background: var(--specialist-red);
+  border-color: var(--specialist-red);
+}
+.specialist-packages .button:not(.secondary):hover { background: #ab1017; border-color: #ab1017; }
+.specialist-packages .text-link { color: var(--specialist-teal); }
+
+.specialist-packages .packages-collections {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-block: 20px 36px;
+  margin-block: 20px 32px;
 }
-.packages-collections a {
+
+.specialist-packages .packages-collections a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 6px 14px;
-  border: 1px solid #d9e0e5;
-  border-radius: 6px;
-  color: #11283b;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  color: var(--specialist-navy);
+  font-size: .875rem;
   font-weight: 600;
 }
-.packages-collections a:hover { border-color: #11283b; }
-.packages-collections [aria-current="page"] { background: #11283b; color: #fff; }
+
+.specialist-packages .packages-collections a:hover { border-color: var(--specialist-teal); }
+
+.specialist-packages .packages-collections [aria-current="page"] {
+  background: var(--specialist-navy);
+  border-color: var(--specialist-navy);
+  color: #fff;
+}
+
+.specialist-packages .section-heading { flex-wrap: wrap; gap: 10px 20px; }
+.specialist-packages .section-heading h2 { color: var(--specialist-navy); }
+.specialist-packages .section-heading .text-link { min-height: 44px; }
+.specialist-featured { padding-bottom: clamp(24px, 5vw, 54px); }
+
+.specialist-package-results {
+  display: grid;
+  grid-template-columns: minmax(185px, .34fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 28px);
+}
+
+.specialist-package-filter,
+.specialist-package-notice {
+  min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--concierge-radius);
+  background: #fff;
+}
+
+.specialist-package-filter summary {
+  align-content: center;
+  min-height: 44px;
+  color: var(--specialist-navy);
+  overflow-wrap: anywhere;
+}
+
+.specialist-package-filter summary span { font-weight: 400; }
+.specialist-package-filter form { display: grid; gap: 14px; padding-block: 8px 12px; }
+.specialist-package-filter .text-link { min-height: 44px; justify-self: start; }
+
+.specialist-package-list .package-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.specialist-result-count { margin-bottom: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.specialist-package-list .package-card,
+.specialist-package-list .card-body { display: flex; flex-direction: column; }
+.specialist-package-list .card-body { flex: 1; }
+.specialist-package-list .card-photo { width: 100%; flex: none; }
+.specialist-package-list .package-card-actions { margin-top: auto; }
+.specialist-package-list .package-card-actions .text-link { min-height: 44px; }
+.specialist-packages .deal-price { background: var(--specialist-sand); }
+.specialist-packages .deal-price p { color: var(--specialist-navy); }
+
+@media (max-width: 800px) {
+  .specialist-package-results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .specialist-packages .package-grid { grid-template-columns: minmax(0, 1fr); }
+  .packages-intro .planning-actions { gap: 10px; }
+  .packages-intro .planning-actions .button { width: 100%; }
+  .specialist-packages .packages-collections a { padding-inline: 12px; }
+}
