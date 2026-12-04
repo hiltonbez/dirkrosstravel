@@ -1,6 +1,6 @@
 from urllib.parse import urljoin, urlsplit
 
-from flask import current_app, redirect, request
+from flask import current_app, redirect, request, url_for
 from werkzeug.exceptions import MethodNotAllowed, NotFound
 from werkzeug.routing import RequestRedirect
 
@@ -37,15 +37,19 @@ def canonical_redirect():
     if request.method not in ('GET', 'HEAD') or request.endpoint == 'analytics.event':
         return None
     path = request.path
+    endpoint, values = request.endpoint or '', request.view_args or {}
     if request.url_rule is None and path.endswith('/') and path != '/':
         trimmed = path.rstrip('/')
         adapter = current_app.url_map.bind_to_environ(request.environ)
         try:
-            endpoint, _ = adapter.match(trimmed, method=request.method)
+            endpoint, values = adapter.match(trimmed, method=request.method)
         except (MethodNotAllowed, NotFound, RequestRedirect):
             endpoint = ''
         if endpoint.startswith('public.'):
             path = trimmed
+    if endpoint == 'public.package_detail':
+        # The integer converter also accepts spellings such as /packages/04.
+        path = url_for(endpoint, **values).removeprefix(request.script_root)
     host = urlsplit(request.host_url).hostname
     if path != request.path or host == 'www.' + PUBLIC_HOST:
         target = canonical_url(request.script_root + path)
