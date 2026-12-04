@@ -254,6 +254,7 @@ main .specialist-trip-fields select { padding-inline-end: 26px; }
 }
 
 @media (max-width: 540px) {
+  .specialist-trip-fields .specialist-trip-duration { grid-column: 1 / -1; }
   .specialist-resort-grid { grid-template-columns: minmax(0, 1fr); }
   .specialist-style-grid a { padding-inline: 10px; font-size: .875rem; }
   .specialist-finder .text-link { margin-left: 0; display: flex; min-height: 44px; }

@@ -12,7 +12,7 @@
 ]}|tojson }}</script>
 {% endblock %}
 {% block page_styles %}
-{% if request.endpoint == 'public.home' %}<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css', v='7') }}">{% endif %}
+{% if request.endpoint == 'public.home' %}<link rel="stylesheet" href="{{ url_for('static', filename='home-layout.css', v='8') }}">{% endif %}
 {% endblock %}
 {% block content %}
 <div class="{% block home_layout_class %}home-layout{% endblock %}">
@@ -51,8 +51,8 @@
   <form action="{{ url_for('public.quote_search') }}" method="get">
     <div class="specialist-trip-fields">
       <label>Departure airport<select name="departure">{% for city in cities %}<option value="{{ city|lower }}">{{ city|title }}</option>{% endfor %}</select></label>
-      <label>Departure date<input type="date" name="dateDeparture" min="{{ min_departure }}" required></label>
-      <label>Stay<select name="nights"><option value="5">5 nights</option><option value="7" selected>7 nights</option></select></label>
+      <label class="specialist-trip-duration">Departure date<input type="date" name="dateDeparture" min="{{ min_departure }}" required></label>
+      <label class="specialist-trip-duration">Stay<select name="nights"><option value="5">5 nights</option><option value="7" selected>7 nights</option></select></label>
       <label>Adults<input type="number" name="nbrAdults" min="1" max="6" value="2" required></label>
       <label>Children<input type="number" name="nbrChildren" min="0" max="4" value="0" required></label>
       <button class="button" type="submit">Find my Mauritius holiday <i data-lucide="arrow-right" aria-hidden="true"></i></button>
