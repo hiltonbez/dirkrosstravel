@@ -1,0 +1,14 @@
+{% extends 'admin/base.html' %}
+{% block content %}
+<h1>Private Book &amp; Pay test</h1>
+<p>Check the live price for a two-night resort-only stay in June 2027. Checking a price creates a quote only.</p>
+<form method="post" class="stack-form editor-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Resort<select name="hotelCode" required>
+    {% for resort in resorts %}<option value="{{ resort.code }}" {% if resort.code == values.get('hotelCode', 'MAU') %}selected{% endif %}>{{ resort.name }}</option>{% endfor %}
+  </select></label>
+  <label>Check-in date<input type="date" name="dateDeparture" min="2027-06-01" max="2027-06-28" value="{{ values.get('dateDeparture', '') }}" required></label>
+  <label>Adults<select name="nbrAdults"><option value="1">1 adult</option><option value="2" {% if values.get('nbrAdults') == '2' %}selected{% endif %}>2 adults</option></select></label>
+  <button class="button" type="submit">Check live price</button>
+</form>
+{% endblock %}

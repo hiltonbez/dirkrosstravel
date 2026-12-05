@@ -1,6 +1,6 @@
 import re
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -20,6 +20,7 @@ from .reviews import load_reviews, save_reviews
 from .resort_research import research_for, save_research, TEXT_FIELDS, ROW_FIELDS
 from .resort_media import media_for, MEDIA_FIELDS, CATEGORIES as MEDIA_CATEGORIES
 from .sales_metrics import sales_metrics
+from .views import create_quote, resorts_query
 
 admin = Blueprint('admin', __name__, url_prefix='/admin')
 CATEGORIES = ('Family', 'Honeymoon', 'All-Inclusive', 'Golf', 'Luxury')
@@ -136,6 +137,27 @@ def login_view():
 def logout():
     logout_user()
     return redirect(url_for('admin.login_view'))
+
+
+@admin.route('/book-pay-test', methods=['GET', 'POST'])
+@login_required
+@limiter.limit('6 per minute; 30 per hour', methods=['POST'])
+def book_pay_test():
+    values = request.form if request.method == 'POST' else request.args
+    if request.method == 'POST':
+        try:
+            start = date.fromisoformat(values.get('dateDeparture', ''))
+            if not date(2027, 6, 1) <= start <= date(2027, 6, 28) or values.get('nbrAdults') not in ('1', '2'):
+                raise ValueError
+        except ValueError:
+            flash('Pick a June check-in from 1 to 28 June and one or two adults.', 'error')
+        else:
+            return create_quote(dict(hotelCode=values.get('hotelCode'), dateDeparture=start.isoformat(),
+                                     dateReturn=(start + timedelta(days=2)).isoformat(), includeAir='off',
+                                     nbrAdults=values['nbrAdults'], nbrChildren='0', nbrInfants='0'),
+                                private_test_user=current_user.get_id())
+    return render_template('admin/book_pay_test.html', values=values, resorts=db.session.scalars(resorts_query()).all()), (
+        400 if request.method == 'POST' else 200)
 
 
 @admin.get('/')

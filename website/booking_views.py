@@ -14,7 +14,7 @@ from .beachcomber import SupplierError
 from .beachcomber_payment import payable_amount
 from .models import BookingJourney, PaymentAttempt, db, now
 from .payment_views import refresh_status, start_public_checkout, status_check_window_open
-from .views import owned_quote, quote_expired
+from .views import booking_enabled, owned_quote, quote_expired
 
 
 booking = Blueprint('booking', __name__, url_prefix='/quotes/<quote_id>/booking')
@@ -22,10 +22,8 @@ EDITABLE_STEPS = ('passengers', 'meals', 'review')
 
 
 def booking_quote(quote_id, *, allow_expired=False):
-    if not current_app.config['SELF_SERVICE_BOOKING']:
-        abort(404)
     quote = owned_quote(quote_id, allow_expired=allow_expired)
-    if quote.result.get('public_booking') is not True:
+    if not booking_enabled(quote) or quote.result.get('public_booking') is not True:
         abort(404)
     return quote
 

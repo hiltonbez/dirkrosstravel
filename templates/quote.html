@@ -21,7 +21,7 @@
 <section class="container quote-concierge quote-result-page" aria-labelledby="quote-title">
 <header class="quote-concierge-panel">
 <div class="quote-concierge-content">
-<p class="eyebrow">Your live Beachcomber quote</p>
+<p class="eyebrow">{{ 'Private production test · Live Beachcomber quote' if result.get('private_test_user') else 'Your live Beachcomber quote' }}</p>
 <h1 id="quote-title">{{ result.get('hotelName') or 'Your Mauritius quote' }}</h1>
 <p class="lead">{{ (result.get('travelFromDate') or trip.get('dateDeparture', ''))[:10] }} to {{ (result.get('travelToDate') or trip.get('dateReturn', ''))[:10] }}</p>
 {% if trip.get('nbrAdults') %}<p>{{ trip.nbrAdults }} {{ 'adult' if trip.nbrAdults|int == 1 else 'adults' }}{% if trip.get('nbrChildren', '0')|int %}, {{ trip.nbrChildren }} {{ 'child' if trip.nbrChildren|int == 1 else 'children' }}{% endif %}{% if trip.get('nbrInfants', '0')|int %}, {{ trip.nbrInfants }} {{ 'infant' if trip.nbrInfants|int == 1 else 'infants' }}{% endif %} · {% if trip.get('includeAir') in ('on', 'true', true) %}Flights requested from {{ trip.get('departureCity', '')|title }}{% else %}Resort only{% endif %}</p>{% endif %}
@@ -51,7 +51,7 @@
   {% endif %}
   <div class="quote-summary-actions">
     {% if featured_option %}
-      {% set can_book = config.SELF_SERVICE_BOOKING and result.get('public_booking') and result.roomOptions[featured_option.index].get('roomObjRef') %}
+      {% set can_book = booking_enabled and result.get('public_booking') and result.roomOptions[featured_option.index].get('roomObjRef') %}
       {% if can_book %}{{ start_booking(featured_option.index) }}{% endif %}
     {% endif %}
     {% if rooms %}<a class="button" href="#room-options">Compare room options</a>{% endif %}
@@ -170,7 +170,7 @@
     </ul>
     {% endif %}
     <div class="quote-summary-actions">
-      {% if config.SELF_SERVICE_BOOKING and result.get('public_booking') and room.get('roomObjRef') and room.get('roomStatus') == 'Currently Available' %}
+      {% if booking_enabled and result.get('public_booking') and room.get('roomObjRef') and room.get('roomStatus') == 'Currently Available' %}
       {{ start_booking(loop.index0) }}
       {% endif %}
       <a class="button secondary" href="{{ url_for('public.contact', quote_id=quote.id, resort=result.get('hotelName',''), message='I am interested in ' ~ room.get('accomProductName','') ~ '. Quote reference: ' ~ result.quoteRef) }}">{{ "Ask Dirk to confirm" if "on request" in room.get("roomStatus", "")|default("", true)|lower else "Enquire about this room" }} <i data-lucide="arrow-right" aria-hidden="true"></i></a>

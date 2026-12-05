@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from xml.etree.ElementTree import Element, SubElement, tostring
 
 from flask import Blueprint, Response, abort, current_app, flash, jsonify, redirect, render_template, request, session, url_for
+from flask_login import current_user
 
 from . import limiter
 from .analytics import production_host
@@ -371,7 +372,7 @@ def search_quote():
     return create_quote(request.form.to_dict())
 
 
-def create_quote(data, previous=None):
+def create_quote(data, previous=None, *, private_test_user=None):
     resort = db.session.execute(db.select(Resort).where(Resort.code == data.get('hotelCode'), Resort.published.is_(True))).scalar_one_or_none()
     try:
         if not resort:
@@ -379,29 +380,37 @@ def create_quote(data, previous=None):
         build_quote_payload(data)
     except ValueError as exc:
         flash(str(exc), 'error')
+        if private_test_user is not None:
+            return redirect(url_for('admin.book_pay_test'), code=303)
         return render_template('search.html', resorts=db.session.execute(resorts_query()).scalars().all(),
                                cities=CITIES, values=data), 400
-    if previous is None:
+    if previous is None and private_test_user is None:
         count_quote_search()
     try:
         client = current_app.extensions['beachcomber']
-        result = (client.public_quote(data) if current_app.config['SELF_SERVICE_BOOKING']
+        result = (client.public_quote(data) if private_test_user is not None or current_app.config['SELF_SERVICE_BOOKING']
                   else client.quote(data, include_flight_options=True, customer=True))
     except SupplierError:
         if previous is not None:
             flash('Beachcomber could not recheck this price. You can change the search or try again shortly.', 'error')
             endpoint = 'public.quote_edit' if quote_expired(previous) else 'public.quote_result'
             return redirect(url_for(endpoint, quote_id=previous.id), code=303)
+        if private_test_user is not None:
+            flash('Beachcomber could not check this price. Please try again shortly.', 'error')
+            return redirect(url_for('admin.book_pay_test', hotelCode=data['hotelCode'], dateDeparture=data['dateDeparture'],
+                                    nbrAdults=data['nbrAdults']), code=303)
         return render_template('quote_unavailable.html', values=data, resort=resort, cities=CITIES,
                                resorts=db.session.execute(resorts_query()).scalars().all()), 503
     if previous is not None:
         result = {**result, 'recheck': comparable_quote_price(previous.result, result)}
+    if private_test_user is not None:
+        result = {**result, 'private_test_user': private_test_user}
     timestamp = datetime.now(timezone.utc)
     item = Quote(id=str(uuid.uuid4()), owner=quote_owner(), request={key: value for key, value in data.items() if key != 'csrf_token'},
                  result=result, expires=timestamp + timedelta(hours=1))
     db.session.add(item)
     db.session.commit()
-    if production_host():
+    if private_test_user is None and production_host():
         session['analytics_quote_completed'] = item.id
     return redirect(url_for('public.quote_result', quote_id=item.id))
 
@@ -481,7 +490,8 @@ def comparable_quote_price(original, refreshed):
 
 def owned_quote(quote_id, *, allow_expired=False):
     item = db.get_or_404(Quote, quote_id)
-    if item.owner != session.get('quote_owner'):
+    test_user = item.result.get('private_test_user')
+    if item.owner != session.get('quote_owner') or (test_user is not None and test_user != current_user.get_id()):
         abort(404)
     if not allow_expired and quote_expired(item):
         abort(400, description='This quote has expired. Please search again for current prices.')
@@ -507,6 +517,7 @@ def quote_result(quote_id):
     rooms = quote.result.get('roomOptions', [])
     return render_template('quote.html', quote=quote, result=quote.result, checked=checked,
                            analytics_event=analytics_event,
+                           booking_enabled=booking_enabled(quote),
                            room_totals=room_price_totals(rooms),
                            room_galleries=quote_room_galleries(quote.request.get('hotelCode'), rooms,
                                                               current_app.config['UPLOAD_FOLDER']),
@@ -516,6 +527,9 @@ def quote_result(quote_id):
 @public.get('/quotes/<quote_id>/edit')
 def quote_edit(quote_id):
     quote = owned_quote(quote_id, allow_expired=True)
+    if quote.result.get('private_test_user') is not None:
+        return redirect(url_for('admin.book_pay_test', hotelCode=quote.request['hotelCode'],
+                                dateDeparture=quote.request['dateDeparture'], nbrAdults=quote.request['nbrAdults']))
     return render_template('search.html', resorts=db.session.scalars(resorts_query()).all(), cities=CITIES,
                            values=quote.request, room_options_quote=None if quote_expired(quote) else quote)
 
@@ -524,7 +538,14 @@ def quote_edit(quote_id):
 @limiter.limit('3 per minute; 15 per hour')
 def quote_recheck(quote_id):
     quote = owned_quote(quote_id, allow_expired=True)
-    return create_quote(quote.request, previous=quote)
+    return create_quote(quote.request, previous=quote, private_test_user=quote.result.get('private_test_user'))
+
+
+def booking_enabled(quote):
+    test_user = quote.result.get('private_test_user')
+    if test_user is not None:
+        return test_user == current_user.get_id()
+    return current_app.config['SELF_SERVICE_BOOKING']
 
 
 @public.route('/contact', methods=['GET', 'POST'])

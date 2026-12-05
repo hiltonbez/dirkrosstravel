@@ -6,14 +6,65 @@ from urllib.parse import urlsplit
 import pytest
 
 from website import create_app
-from website.beachcomber import BeachcomberClient, SupplierError
-from website.models import BookingJourney, Quote, db, now
+from website.beachcomber import BeachcomberClient, SupplierError, build_quote_payload
+from website.models import BookingJourney, Quote, Resort, User, db, now
 
 
 @pytest.fixture
 def app():
     return create_app({'TESTING': True, 'SECRET_KEY': 'booking-test', 'SQLALCHEMY_DATABASE_URI': 'sqlite://',
                        'SELF_SERVICE_BOOKING': True, 'RATELIMIT_ENABLED': False})
+
+
+def test_private_production_quote_requires_the_same_admin_and_leaves_public_booking_off(app, monkeypatch):
+    app.config.update(SELF_SERVICE_BOOKING=False, WTF_CSRF_ENABLED=False)
+    monkeypatch.setattr('website.views.build_quote_payload', lambda data: build_quote_payload(data, today=date(2026, 12, 5)))
+    room = {'roomObjRef': 'room-ref', 'roomStatus': 'Currently Available', 'accomProductName': 'Standard Room',
+            'packages': [{'packageDesc': 'Breakfast and Dinner', 'packagePriceZARFrom': 8852}]}
+    supplier = Mock()
+    supplier.public_quote.return_value = {'public_booking': True, 'roomOptions': [room], 'quoteRef': 'private-ref'}
+    supplier.quote.return_value = {'roomOptions': [room], 'quoteRef': 'public-ref'}
+    app.extensions['beachcomber'] = supplier
+    with app.app_context():
+        db.session.add(Resort(code='MAU', name='Mauricia', slug='mauricia'))
+        db.session.add_all([User(id=1, email='admin@example.com', password_hash='unused'),
+                            User(id=2, email='other@example.com', password_hash='unused')])
+        db.session.commit()
+
+    client = app.test_client()
+    path = '/admin/book-pay-test'
+    data = {'hotelCode': 'MAU', 'dateDeparture': '2027-06-08', 'nbrAdults': '1', 'includeAir': 'on'}
+    assert client.get(path).status_code == 302
+    assert client.post(path, data=data).status_code == 302
+    supplier.public_quote.assert_not_called()
+    with client.session_transaction() as session:
+        session['_user_id'] = '1'
+    assert client.post(path, data={**data, 'dateDeparture': '2027-06-29'}).status_code == 400
+    result = client.post(path, data=data)
+    supplier.public_quote.assert_called_once_with(dict(hotelCode='MAU', dateDeparture='2027-06-08', dateReturn='2027-06-10',
+                                                       nbrAdults='1', nbrChildren='0', nbrInfants='0', includeAir='off'))
+    private_url = result.location
+    page = client.get(private_url)
+    assert 'Private production test' in page.text and 'Continue to booking' in page.text
+    assert page.headers['Cache-Control'] == 'no-store'
+    assert urlsplit(client.get(private_url + '/edit').location).path == path
+    refreshed = client.post(private_url + '/recheck')
+    assert 'Continue to booking' in client.get(refreshed.location).text
+
+    public_url = client.post('/quote', data={**supplier.public_quote.call_args.args[0], 'private_test_user': '1'}).location
+    assert 'Continue to booking' not in client.get(public_url).text
+    assert client.post(public_url + '/booking/start', data={'room': '0'}).status_code == 404
+    supplier.quote.assert_called_once()
+    with client.session_transaction() as session:
+        session['_user_id'] = '2'
+    assert client.get(private_url).status_code == 404
+    assert client.post(private_url + '/booking/start', data={'room': '0'}).status_code == 404
+    with client.session_transaction() as session:
+        session.pop('_user_id')
+    assert client.get(private_url).status_code == 404
+    assert client.post(private_url + '/booking/confirm', data={}).status_code == 404
+    assert client.post(private_url + '/booking/pay', data={}).status_code == 404
+    supplier.post.assert_not_called()
 
 
 @pytest.mark.parametrize('outcome', ['paid', 'retry', 'ineligible', 'unknown', 'repriced', 'changed_after_booking'])

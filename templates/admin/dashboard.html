@@ -1,4 +1,5 @@
 {% extends 'admin/base.html' %}{% block content %}<div class="section-heading"><div><p class="eyebrow">WEBSITE ADMIN</p><h1>Good to see you, Dirk.</h1></div><a class="button" href="{{ url_for('admin.edit',kind='packages') }}"><i data-lucide="plus"></i>Add package</a></div><div class="metric-grid">{% for kind, count in counts.items() %}<div class="metric"><span>{{ kind|title }}</span><strong>{{ count }}</strong></div>{% endfor %}</div>
+<p><a class="text-link" href="{{ url_for('admin.book_pay_test') }}">Private Book &amp; Pay test</a></p>
 <section class="section" aria-labelledby="sales-activity">
   <h2 id="sales-activity">Website activity over 30 days</h2>
   <div class="metric-grid">
