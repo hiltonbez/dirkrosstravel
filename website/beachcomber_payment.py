@@ -17,8 +17,9 @@ def payable_amount(value):
 
 
 def matches_amount(received, expected):
-    return (isinstance(received, str) and re.fullmatch(r'[0-9]{1,7}(?:\.[0-9]{1,2})?', received) is not None
-            and payable_amount(expected) and Decimal(received) == Decimal(expected))
+    # Beachcomber can return a comma decimal separator in live payment responses.
+    return (isinstance(received, str) and re.fullmatch(r'[0-9]{1,7}(?:[.,][0-9]{1,2})?', received) is not None
+            and payable_amount(expected) and Decimal(received.replace(',', '.')) == Decimal(expected))
 
 
 def valid_checkout_url(value, host='secure.peachpayments.com', checkout_id=None):

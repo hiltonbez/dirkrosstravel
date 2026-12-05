@@ -20,10 +20,12 @@ def response(body, status=200):
     return Mock(status_code=status, ok=status < 400, **{'json.return_value': body})
 
 
-@pytest.mark.parametrize('option,amount', [('deposit', '1234.50'), ('full', '4321.09')])
-def test_payment_preserves_supplier_amount_and_waits_for_verified_status(option, amount):
+@pytest.mark.parametrize('option,amount,response_amount', [
+    ('deposit', '1234.50', '1234.50'), ('deposit', '1234.50', '1234,5'), ('full', '4321.09', '4321.09'),
+])
+def test_payment_preserves_supplier_amount_and_waits_for_verified_status(option, amount, response_amount):
     transport = Mock()
-    identity = {'bookingNumber': 'F123', 'amount': amount, 'currency': 'ZAR'}
+    identity = {'bookingNumber': 'F123', 'amount': response_amount, 'currency': 'ZAR'}
     transport.post.side_effect = [
         response({**identity, 'redirectUrl': CHECKOUT_URL, 'checkoutId': 'attempt-one'}),
         response({**identity, 'status': 'Pending'}),
@@ -49,7 +51,8 @@ def test_payment_preserves_supplier_amount_and_waits_for_verified_status(option,
     {'redirectUrl': 'https://secure.peachpayments.com.attacker.test/checkout/token'},
     {'redirectUrl': 'https://secure.peachpayments.com@attacker.test/checkout/token'},
     {'redirectUrl': 'https://secure.peachpayments.com:444/checkout/token'},
-    {'bookingNumber': 'other'}, {'amount': '1234.51'}, {'currency': 'USD'}, {'checkoutId': ''},
+    {'bookingNumber': 'other'}, {'amount': '1234.51'}, {'amount': '1234,51'}, {'amount': '1,234.50'},
+    {'currency': 'USD'}, {'checkoutId': ''},
 ])
 def test_bad_checkout_response_never_returns_a_redirect(change):
     client = Mock()
