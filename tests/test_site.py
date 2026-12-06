@@ -530,7 +530,33 @@ def test_invalid_photo_upload_rejected(client):
     assert 'Please choose a valid' in response.text
 
 
-def test_rates_import_draft_and_stale_prices(app):
+def test_startup_seeds_empty_database_once(tmp_path):
+    uri = 'sqlite:///' + (tmp_path / 'fresh.db').as_posix()
+    for _ in range(2):
+        app = create_app({'SECRET_KEY': 'test-secret', 'SQLALCHEMY_DATABASE_URI': uri, 'RATELIMIT_ENABLED': False})
+        with app.app_context():
+            assert db.session.query(Resort).count() == 8
+            assert db.session.query(Page).filter(Page.slug.startswith('guide-')).count() > 0
+            db.session.remove()
+            db.engine.dispose()
+
+
+def test_synced_special_shows_on_home_page(app, client):
+    with app.app_context():
+        today = datetime.now().date()
+        rate = dict(identity='SUPPLIER-HOME', bcReference='Mauricia winter special', country='Mauritius',
+                    hotelName='Mauricia Beachcomber Resort & Spa', numberOfNights='7',
+                    bookingFromDate=(today-timedelta(days=1)).isoformat(), bookingToDate=(today+timedelta(days=20)).isoformat(),
+                    travelToDate=(today+timedelta(days=60)).isoformat(), packages=[{'pricePerPersonZARFrom': 31500}])
+        supplier = Mock()
+        supplier.key = 'KEY'
+        supplier.post.side_effect = [{'lastRatesUpdate': 'today'}, [], {'lastRatesUpdate': 'today', 'beachcomberRates': [rate]}]
+        sync_catalogue(supplier)
+    html = client.get('/').text
+    assert 'R 31 500' in html
+
+
+def test_rates_import_published_and_stale_prices(app):
     with app.app_context():
         today = datetime.now().date()
         rate = dict(identity='SUPPLIER-1', bcReference='Supplier special', country='Mauritius', hotelName='Mauricia Beachcomber Resort & Spa',
@@ -541,7 +567,7 @@ def test_rates_import_draft_and_stale_prices(app):
         client.post.side_effect = [{'lastRatesUpdate': 'today'}, [], {'lastRatesUpdate': 'today', 'beachcomberRates': [rate]}]
         sync_catalogue(client)
         package = db.session.execute(db.select(Package).where(Package.supplier_identity == 'SUPPLIER-1')).scalar_one()
-        assert not package.published
+        assert package.published
         assert current_rate_price(package) == 25000
         package.supplier_updated = datetime.now(timezone.utc) - timedelta(days=3)
         assert current_rate_price(package) is None

@@ -27,6 +27,11 @@ def resorts_query():
     return db.select(Resort).where(Resort.published.is_(True)).order_by(Resort.featured.desc(), Resort.id)
 
 
+def package_order():
+    # Live Beachcomber specials come before generic starter packages.
+    return Package.supplier_identity.is_not(None).desc(), Package.featured.desc(), Package.id
+
+
 @public.get('/')
 @public.get('/previews/home-grey', endpoint='home_grey_preview')
 def home():
@@ -38,7 +43,7 @@ def home():
         query = query.where(Package.category == collection)
     else:
         collection = ''
-    packages = db.session.execute(query.order_by(Package.featured.desc(), Package.id).limit(3)).scalars().all()
+    packages = db.session.execute(query.order_by(*package_order()).limit(3)).scalars().all()
     preview = request.endpoint == 'public.home_grey_preview'
     deals = featured_offers() if not collection and not preview else []
     featured_codes = {deal['resort'].code for deal in deals}
@@ -261,7 +266,7 @@ def package_listing(category, search, collection=None):
             query = query.where(Package.category == category)
     if search:
         query = query.where(Package.title.ilike('%' + search.replace('%', '').replace('_', '') + '%'))
-    items = db.session.execute(query.order_by(Package.featured.desc(), Package.id)).scalars().all()
+    items = db.session.execute(query.order_by(*package_order())).scalars().all()
     deals = featured_offers() if not category and not search else []
     featured_codes = {deal['resort'].code for deal in deals}
     return render_template('packages.html', packages=[item for item in items if item.resort.code not in featured_codes],
