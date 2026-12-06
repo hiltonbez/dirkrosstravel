@@ -85,6 +85,15 @@ main :is(.eyebrow, .hero-eyebrow) { letter-spacing: .045em; }
 
 .site-header { border-bottom-color: var(--concierge-line); }
 .main-nav > a:not(.button):hover { text-decoration: underline; text-underline-offset: 5px; }
+.site-header:not(.specialist-header) .main-nav > .button {
+  background-color: #c2185b;
+  border-color: #c2185b;
+  color: #fff;
+}
+.site-header:not(.specialist-header) .main-nav > .button:hover {
+  background-color: #a51650;
+  border-color: #a51650;
+}
 .button { border-radius: 6px; }
 :is(a, button, input).button { font-size: 1rem; font-weight: 600; }
 .button.secondary {
