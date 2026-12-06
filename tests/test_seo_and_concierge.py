@@ -120,3 +120,10 @@ def test_chat_can_be_switched_off(app, monkeypatch):
     r = get(app, '/')
     assert 'quote-chat.js' not in r.get_data(as_text=True)
     assert 'tribetravel.io' not in r.headers['Content-Security-Policy']
+
+
+def test_chat_styles_cover_the_concierge_extras():
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / 'static' / 'tribe-chat.css').read_text(encoding='utf-8')
+    for cls in ('.ttc-root', '.ttc-panel', '.ttc-msg', '.ttc-wa', '.ttc-card', '.ttc-launch'):
+        assert cls in css, cls
