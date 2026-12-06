@@ -58,8 +58,15 @@ def create_app(config=None):
     from .seasonal_offers import SeasonalOffers
     app.extensions['seasonal_offers'] = SeasonalOffers()
     db.init_app(app)
+    Migrate(app, db)
+    if app.config.get('TESTING'):
+        with app.app_context():
+            db.create_all()
+    else:
+        # Hosted: the database lives in a persistent volume; keep it and apply new migrations.
+        from .dbsetup import prepare_database
+        prepare_database(app)
     with app.app_context():
-        db.create_all()
         if not app.config.get('TESTING'):
             # A fresh production database has empty tables; without starter
             # resorts the supplier sync cannot match any Beachcomber rates.
@@ -71,7 +78,6 @@ def create_app(config=None):
             except Exception:
                 db.session.rollback()
                 app.logger.exception('Starter content setup failed.')
-    Migrate(app, db)
     login.init_app(app)
     login.login_view = 'admin.login_view'
     csrf.init_app(app)
