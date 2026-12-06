@@ -588,6 +588,8 @@ def contact():
         db.session.add(Enquiry(name=name, email=email, phone=phone,
                                resort=values.get('resort', '')[:180], message=enquiry_message, quote_id=quote_id))
         db.session.commit()
+        from .tribe_leads import send_later
+        send_later(current_app._get_current_object())
         session.pop('planning_brief', None)
         session.pop('comparison_codes', None)
         if production_host():

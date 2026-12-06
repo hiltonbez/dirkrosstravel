@@ -79,6 +79,9 @@ class Enquiry(db.Model):
     quote_id = db.Column(db.String(36), nullable=True)
     status = db.Column(db.String(24), default='New', nullable=False)
     created = db.Column(db.DateTime(timezone=True), default=now, nullable=False)
+    # Copy sent to Dirk's TribeTravel account (website/tribe_leads.py): when it was accepted, and the last answer.
+    tribe_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    tribe_result = db.Column(db.String(120), default='', nullable=False)
 
 
 class Quote(db.Model):

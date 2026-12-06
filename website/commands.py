@@ -63,6 +63,16 @@ def register_commands(app):
         db.session.commit()
         click.echo('Administrator created.' if created else 'Administrator password updated.')
 
+    @app.cli.command('send-tribe-leads')
+    @click.option('--limit', type=click.IntRange(1, 500), default=50, show_default=True)
+    def send_tribe_leads(limit):
+        """Send enquiries that are not in TribeTravel yet (each one only once)."""
+        from .tribe_leads import secret, send_pending
+        if not secret(app):
+            raise click.ClickException('No TribeTravel lead secret is set (TRIBE_LEAD_SECRET or instance/tribe-lead-secret).')
+        sent, tried = send_pending(app, limit=limit)
+        click.echo(f'Sent {sent} of {tried} enquiries to TribeTravel.')
+
     @app.cli.command('sync-supplier')
     def sync_supplier():
         """Refresh supplier content and daily specials; new specials are published."""
