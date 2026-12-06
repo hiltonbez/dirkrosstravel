@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='customer-confidence.css', v='2') }}">
   {% if request.blueprint != 'admin' and not request.path.startswith('/previews/') %}
-  <link rel="stylesheet" href="{{ url_for('static', filename='lagoon.css', v='3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='lagoon.css', v='4') }}">
   {% endif %}
   {% block page_styles %}{% endblock %}
   <script defer src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
