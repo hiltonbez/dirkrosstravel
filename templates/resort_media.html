@@ -10,7 +10,7 @@
 {% if detail %}
 <figure class="specialist-room-card">
   <a class="room-photo-button" href="{{ photo.src }}" data-room-detail="room-detail-{{ index }}" aria-haspopup="dialog" aria-label="View photos for {{ detail.name }}">
-    <img src="{{ photo.src }}" alt="" width="600" height="400" loading="lazy" decoding="async">
+    <img src="{{ photo.src }}" alt="{{ detail.name }} at {{ resort.name }}" width="600" height="400" loading="lazy" decoding="async">
   </a>
   <figcaption>
     <h3>{{ detail.name }}</h3>

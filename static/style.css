@@ -16,3 +16,6 @@ h1,h2,h3,h4,h5,h6{text-transform:capitalize}
 .hero.hybrid-hero{height:430px}
 @media(max-width:800px){.hero.hybrid-hero{height:400px}}
 @media(max-width:520px){.hero.hybrid-hero{height:430px;background-position:25% 55%}.hero.hybrid-hero .hero-copy>p:not(.hero-eyebrow){font-size:16px;max-width:325px}.hero.hybrid-hero .hero-eyebrow{margin-bottom:16px}.hero.hybrid-hero .hero-actions{max-width:325px}.whatsapp-link{display:none}}
+
+/* 6 Dec 2026: room for the TribeTravel concierge chat button in the same corner */
+.whatsapp-link.with-chat{bottom:84px}

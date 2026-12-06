@@ -67,3 +67,58 @@ def breadcrumb_schema(items):
             for index, (name, path) in enumerate(items, 1)
         ],
     }
+
+
+# ---- 6 Dec 2026: SEO fixes and the TribeTravel AI Concierge (Dirk's TribeTravel account, agency 5) ----
+import os
+import re as _re
+
+ALIAS_HOST_SUFFIXES = ('.aifundi.io',)      # the hosting preview address: a full copy of the site Google must not index
+META_MAX = 155
+TRIBE_ORIGIN = 'https://tribetravel.io'
+TRIBE_AGENCY = 'flight-centre-independent'
+
+
+def alias_host_redirect():
+    """Any request on the hosting preview address goes to the same page on the public domain (301)."""
+    host = (urlsplit(request.host_url).hostname or '').lower()
+    if host.endswith(ALIAS_HOST_SUFFIXES):
+        target = PUBLIC_ORIGIN + request.script_root + request.path
+        if request.query_string:
+            target += '?' + request.query_string.decode('latin-1')
+        return redirect(target, code=301)
+    return None
+
+
+def meta_clip(value, limit=META_MAX):
+    """A meta description Google shows in full: at most `limit` characters, cut at a word."""
+    text = ' '.join(str(value or '').split())
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1].rsplit(' ', 1)[0].rstrip(' ,;:-–—')
+    return cut + '…'
+
+
+_RESORT_SUFFIX = _re.compile(r'\s+(Golf\s+)?Resort\s*&\s*Spa$', _re.I)
+
+
+def resort_seo_title(name):
+    """'Mauricia Beachcomber Resort & Spa' -> 'Mauricia Beachcomber Mauritius Packages | Dirk Ross' (60 characters or less)."""
+    short = _RESORT_SUFFIX.sub('', str(name or '').strip()) or 'Beachcomber'
+    for title in (f'{short} Mauritius Packages | Dirk Ross', f'{short} Mauritius | Dirk Ross', f'{short} | Dirk Ross'):
+        if len(title) <= 60:
+            return title
+    return short[:60]
+
+
+def tribe_chat_slug():
+    """The TribeTravel agency whose AI Concierge chats on this site: on the public domain only (or TRIBE_CHAT_AGENCY)."""
+    configured = os.getenv('TRIBE_CHAT_AGENCY')
+    if configured is not None:
+        return configured.strip()
+    host = (urlsplit(request.host_url).hostname or '').lower()
+    return TRIBE_AGENCY if host in (PUBLIC_HOST, 'www.' + PUBLIC_HOST) else ''
+
+
+def tribe_chat_origin():
+    return os.getenv('TRIBE_CHAT_ORIGIN', TRIBE_ORIGIN).rstrip('/')

@@ -45,7 +45,7 @@
         {% set variants = image|card_image_variants %}
         <article class="package-card">
           <a class="card-photo" href="{{ url_for('public.resort_detail', slug=resort.slug) }}" aria-label="Explore {{ resort.name }}">
-            <img src="{{ variants.get(400, image) }}"{% if variants %} srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 540px) 100vw, 400px"{% endif %} alt="" width="600" height="400" loading="lazy">
+            <img src="{{ variants.get(400, image) }}"{% if variants %} srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 540px) 100vw, 400px"{% endif %} alt="{{ resort.name }}, {{ resort.location }}, Mauritius" width="600" height="400" loading="lazy">
           </a>
           <div class="card-body">
             <p class="eyebrow">{{ resort.location }}</p>

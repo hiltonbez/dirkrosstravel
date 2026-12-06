@@ -99,9 +99,13 @@ def create_app(config=None):
     from .resort_media import card_image_variants
     app.add_template_filter(card_image_variants)
     from .seo import PUBLIC_HOST, PUBLIC_ORIGIN, breadcrumb_schema, canonical_image, canonical_redirect, canonical_url, public_metadata
+    from .seo import alias_host_redirect, meta_clip, resort_seo_title, tribe_chat_origin, tribe_chat_slug
     for helper in (breadcrumb_schema, canonical_image, canonical_url, public_metadata,
-                   analytics_actions_enabled, analytics_event_url, analytics_measurement_id):
+                   analytics_actions_enabled, analytics_event_url, analytics_measurement_id,
+                   resort_seo_title, tribe_chat_origin, tribe_chat_slug):
         app.add_template_global(helper)
+    app.add_template_filter(meta_clip)
+    app.before_request(alias_host_redirect)
     app.before_request(canonical_redirect)
 
     @login.user_loader
@@ -172,6 +176,11 @@ def create_app(config=None):
         if response.status_code == 200 and response.mimetype == 'text/html' and (event_frame or analytics_measurement_id()):
             script_sources += ' https://www.googletagmanager.com'
             analytics_connections = " connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com;"
+        if response.mimetype == 'text/html' and not event_frame and request.blueprint != 'admin' and tribe_chat_slug():
+            # The TribeTravel AI Concierge: its script and the chat's calls to tribetravel.io.
+            script_sources += ' ' + tribe_chat_origin()
+            analytics_connections = ((analytics_connections.rstrip(';') + ' ' + tribe_chat_origin() + ';') if analytics_connections
+                                     else f" connect-src 'self' {tribe_chat_origin()};")
         response.headers['Content-Security-Policy'] = (
             f"default-src 'self'; img-src 'self' https: data:; script-src {script_sources};{analytics_connections}"
             f" style-src 'self'; font-src 'self'; frame-ancestors {frame_ancestors}; base-uri 'self'; form-action 'self'"

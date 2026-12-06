@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block document_title %}{{ research.title if research else resort.name }} Mauritius | Packages &amp; Quotes | Dirk Ross{% endblock %}
+{% block document_title %}{{ resort_seo_title(research.title if research else resort.name) }}{% endblock %}
 {% block description %}{{ research.intro if research else resort.description|plain }} Compare rooms, explore facilities and request your Mauritius holiday quote from Dirk Ross.{% endblock %}
 {% block social_image %}{% set photo = resort_photo(resort) %}{{ photo.src if photo else super() }}{% endblock %}
 {% block seo %}

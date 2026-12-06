@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% from 'macros.html' import package_card with context %}
 {% from 'breadcrumbs.html' import breadcrumbs with context %}
-{% block title %}{{ collection.title ~ ' from South Africa' if collection else 'Mauritius Holiday Deals from South Africa | Beachcomber Packages' }}{% endblock %}
+{% block title %}{{ collection.seo_title if collection and collection.seo_title else (collection.title ~ ' from South Africa' if collection else 'Mauritius Holiday Deals from South Africa') }}{% endblock %}
 {% block description %}{{ collection.description if collection else 'Browse Beachcomber holidays in Mauritius and check live prices in rand for your dates and travellers, with flights from South Africa or as a land-only package.' }}{% endblock %}
 {% block page_styles %}
 <link rel="stylesheet" href="{{ url_for('static', filename='packages-landing.css', v='2') }}">

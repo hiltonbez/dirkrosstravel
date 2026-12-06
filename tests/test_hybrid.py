@@ -144,7 +144,7 @@ def test_home_search_prefills_dates_and_party(hybrid):
 def test_packages_handoff_keeps_resort_and_flight_choice(hybrid):
     client = hybrid.test_client()
     packages = client.get('/packages').text
-    assert '<title>Mauritius Holiday Deals from South Africa | Beachcomber Packages | Dirk Ross</title>' in packages
+    assert '<title>Mauritius Holiday Deals from South Africa | Dirk Ross</title>' in packages  # shortened for Google, 6 Dec 2026
     assert 'href="/quote-search?flights=no"' in packages
     assert 'href="/quote-search?resort=VIC"' in packages
     assert 'href="/guides/mauritius-packages-with-flights"' in packages

@@ -21,7 +21,7 @@
     {% set variants = image|card_image_variants %}
     <a class="package-card specialist-resort-card" href="{{ url_for('public.resort_detail', slug=resort.slug) }}">
       <div class="card-photo">
-        <img src="{{ variants.get(400, image) }}"{% if variants %} srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 540px) 100vw, (max-width: 900px) 50vw, 280px"{% endif %} alt="" width="600" height="400" loading="lazy">
+        <img src="{{ variants.get(400, image) }}"{% if variants %} srcset="{% for width, url in variants.items() %}{{ url }} {{ width }}w{% if not loop.last %}, {% endif %}{% endfor %}" sizes="auto, (max-width: 540px) 100vw, (max-width: 900px) 50vw, 280px"{% endif %} alt="{{ resort.name }}, {{ resort.location }}, Mauritius" width="600" height="400" loading="lazy">
       </div>
       <div class="card-body">
         <p class="eyebrow">{{ resort.location }}</p>
